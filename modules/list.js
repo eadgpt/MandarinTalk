@@ -20,6 +20,7 @@ MT.files = [
 
 // Newest first. The top entry shows on the home page.
 MT.changelog = [
+  { date: "2026-12-26", text: "Help in Settings, and Tool tips: rest the mouse on a button, or press and hold it on a phone, to see what it does." },
   { date: "2026-12-26", text: "Motion: planes, trains, lanterns and tea steam move, and practice, tones and conversations respond as you go. Switch it on or off in Settings." },
   { date: "2026-12-26", text: "New look: one landscape from dawn to night, Get ready for an event, 17 conversations, 225 more phrases, a line that shows your tones, and it opens with no internet." },
   { date: "2026-10-13", text: "New: tap 🎙️ on any phrase to say it and hear yourself next to the model. And phrases you know now come back for review just before you would forget them." },
