@@ -124,5 +124,20 @@ M | Have you looked at our proposal? | 您看过我们的方案了吗？
 H | Let me know if you have any concerns. | 如果有任何顾虑，请告诉我。
 M | We should celebrate together. | 我们应该一起庆祝一下。
 H | Come to Singapore — we'll host you. | 欢迎您来新加坡，我们来招待。
+# Airline and airport deals | 航线合作谈判
+H | We'd like to talk about starting a direct flight. | 我们想谈谈开通直飞航线的事。
+H | What support do you need from us? | 你们需要我们提供哪些支持？
+H | We can talk about the landing fees. | 起降费可以商量。 | 起降费 = take-off and landing fees
+H | The discount depends on the number of flights. | 优惠要看航班的数量。 | 优惠 = discount, special terms
+M | How many flights a week are you planning? | 你们打算每周飞几班？
+H | We suggest a one-year trial first. | 我们建议先试运营一年。 | 试运营 = trial operation
+H | Could we sign a letter of intent first? | 我们可以先签意向书吗？ | 意向书 = letter of intent
+H | This needs approval from head office. | 这个需要总部批准。
+H | Each side pays half of the promotion cost. | 推广费用双方各出一半。
+M | Is there enough time? | 时间来得及吗？ | 来得及 = there is still time
+M | Let's go over the main points once more. | 我们再确认一下要点。
+H | Which terms can we still discuss? | 哪些条款还可以再谈？
+M | I'll send you a draft next week. | 下周我把草稿发给您。 | 草稿 = draft
+H | If passenger numbers reach the target, the terms can be better. | 如果客流达到目标，条件可以更好。
 `
 });

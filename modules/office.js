@@ -122,5 +122,21 @@ M | I have an interview tomorrow. | 我明天有个面试。
 M | Today is my last day. | 今天是我最后一天上班。
 H | I'll miss working with you. | 我会想念和你一起工作的日子。
 H | Please keep me updated. | 有新进展请随时告诉我。
+# WeChat messages | 微信沟通
+E | Let me add you on WeChat. | 我加您微信吧。
+M | I've sent you a friend request. | 我给您发了好友申请。 | 好友申请 = friend request
+M | I've added you to the group. | 我把你拉进群了。 | 拉进群 = pull into a group chat
+E | Did you see my message? | 你看到我的消息了吗？
+E | Sorry, I've only just seen it. | 不好意思，刚看到。
+M | Can you take a call now? | 现在方便接电话吗？
+M | I'll send you the location. | 我把位置发给你。 | 位置 = location
+M | I'm in a meeting. I'll reply later. | 我在开会，晚点儿回你。
+M | The file is too big. I'll email it to you. | 文件太大了，我发邮件给你。
+M | Reply when it suits you. | 您方便的时候回复我就行。
+M | Please don't forward this. | 请不要转发。 | 转发 = forward
+E | I typed it wrong just now. | 刚才打错字了。
+E | OK, no problem. | 好的，没问题。
+M | Sorry to bother you so late. | 这么晚打扰您，不好意思。
+M | The photos are in the group. Please save them. | 照片发在群里了，大家保存一下。 | 保存 = save
 `
 });

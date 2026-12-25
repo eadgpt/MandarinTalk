@@ -126,5 +126,22 @@ M | Goodbye. We look forward to serving you again. | 再见，期待再次为您
 H | Please wait for the bus to take you to the terminal. | 请等候摆渡车送您去航站楼。
 H | We are waiting for a parking stand. | 我们正在等待停机位。 | 停机位 = aircraft parking stand
 M | I left something on the plane. | 我把东西落[là]在飞机上了。 | 落 here is là (to leave behind)
+# Small problems on board | 客舱小状况
+M | My screen isn't working. | 我的屏幕坏了。
+M | I'll restart it. Please wait a few minutes. | 我帮您重新启动一下，请稍等几分钟。 | 重新启动 = restart
+M | The headphones only work on one side. | 耳机只有一边有声音。
+H | My seat won't recline. | 我的座椅靠背放不下去。 | 靠背 = seat back
+M | I'm sorry, the flight is full and there are no other seats. | 对不起，今天满座，没有别的座位了。 | 满座 = every seat taken
+M | Let me see whether I can move you. | 我看看能不能帮您换个座位。
+M | The passenger behind keeps kicking my seat. | 后面的旅客一直踢我的座椅。 | 踢 = kick
+H | I'll go and have a word with them. | 我去跟他们沟通一下。 | 沟通 = talk something through
+M | I'm sorry, the chicken has run out. | 很抱歉，鸡肉饭已经没有了。
+M | Would the fish be all right instead? | 给您换成鱼肉饭，可以吗？
+M | I've spilled water on my seat. | 我把水洒在座位上了。 | 洒 = spill
+M | I'll bring you some tissues and a dry blanket. | 我给您拿纸巾和一条干毯子。
+M | This toilet is out of order. Please use the one at the back. | 这个洗手间坏了，请用后面的。
+M | I can't find my glasses. | 我的眼镜找不到了。
+M | Don't worry, I'll help you look. | 别着急，我帮您找。
+H | I'm very sorry for the trouble this has caused you. | 给您添麻烦了，非常抱歉。 | 添麻烦 = cause trouble
 `
 });

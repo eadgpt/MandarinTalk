@@ -124,5 +124,36 @@ H | The figures are in the appendix. | 具体数字在附录里。
 M | This is just a first draft. | 这只是初稿。
 M | We welcome your feedback. | 欢迎大家提出意见。
 H | Thank you for listening. | 感谢大家的聆听。
+# Online meetings | 线上会议
+M | Can you hear me? | 你们能听到我说话吗？
+E | I can't hear you. | 我听不到你的声音。
+E | You're on mute. | 你静音了。 | 静音 = mute
+M | Please turn on your microphone. | 请打开麦克风。 | 麦克风 = microphone
+M | Could you turn on your camera? | 可以打开摄像头吗？ | 摄像头 = camera (phone, computer)
+M | The connection isn't very good. | 网络不太好。
+M | I was cut off just now. | 我刚才掉线了。 | 掉线 = lose the connection
+H | The sound keeps breaking up. | 声音断断续续的。 | 断断续续 = on and off
+M | Two more colleagues will join shortly. | 还有两位同事马上进来。
+M | We'll record this meeting. Is that all right? | 我们会录制这次会议，可以吗？ | 录制 = record
+M | Please type your questions in the chat. | 有问题可以写在聊天区。 | 聊天区 = chat box
+M | I'll send the meeting link to the group. | 我把会议链接发到群里。 | 链接 = link · 群 = group chat
+M | Next slide, please. | 请翻到下一页。
+M | I have another meeting, so I have to leave early. | 我还有一个会，要先走了。
+E | That's all for today. Goodbye, everyone. | 今天先这样，大家再见。
+# Family and hobbies | 聊家庭与爱好
+E | I like running. | 我喜欢跑步。
+E | Do you play golf? | 您打高尔夫吗？ | 高尔夫 = golf
+M | I play badminton every week. | 我每个星期都打羽毛球。 | 羽毛球 = badminton
+E | Do you have children? | 您有孩子吗？
+E | How old is your child? | 您的孩子多大了？
+M | My daughter is in primary school. | 我女儿在上小学。
+E | Your son is so clever! | 您儿子真聪明！
+M | Which places in China have you been to? | 你去过中国的哪些地方？
+M | I went to Chengdu last year to see the pandas. | 我去年去成都看了大熊猫。 | 大熊猫 = giant panda
+M | I'm learning Chinese. Please tell me if I say it wrong. | 我在学中文，说错了请告诉我。
+M | I've been learning for half a year. | 我学了半年了。
+M | What are your plans for the Spring Festival? | 春节您有什么打算？ | 打算 = plan
+M | My family is going travelling together. | 我们一家人要一起去旅游。
+M | What kind of music do you like? | 您喜欢听什么音乐？
 `
 });

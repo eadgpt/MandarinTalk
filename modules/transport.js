@@ -124,5 +124,23 @@ H | Is there a night bus? | 有夜班车吗？
 M | How do I get to the airport from here? | 从这里去机场怎么走？
 H | Can you let me off at the corner? | 能让我在路口下车吗？
 M | Please drive carefully. | 开车小心。
+# Small problems on the road | 路上的小问题
+M | I'm at the entrance, but I can't see your car. | 我在门口，没看到你的车。
+E | Which gate are you at? | 你在哪个门？
+E | What colour is your car? | 你的车是什么颜色的？
+M | Please wait two minutes. I'm on my way. | 请等我两分钟，马上到。
+M | The pickup point is in the underground car park. | 上车点在地下停车场。
+M | The location on the map is wrong. | 地图上的位置不对。
+M | Is this the right road? | 这条路对吗？
+E | I'll get off here. | 我在这儿下车就行。
+M | I have a flight to catch. | 我要赶飞机。 | 赶 = rush to catch
+M | Can we get there before nine? | 九点之前能到吗？
+M | I left my bag in the taxi. | 我把包落[là]在出租车上了。 | 落 here is là (to leave behind)
+M | I still have the receipt. | 发票我还留着。
+M | Could you help me contact the driver? | 可以帮我联系一下司机吗？
+M | I took the wrong line. | 我坐错线了。
+M | I went past my stop. | 我坐过站了。 | 坐过站 = ride past your stop
+E | Is there a lift here? | 这里有电梯吗？
+M | The road ahead is closed. | 前面的路封了。 | 封 = closed off
 `
 });

@@ -124,5 +124,22 @@ H | Please give my best to your family. | 请代我向您的家人问好。
 H | I've learned a lot from you. | 我从您身上学到了很多。
 M | Let's keep in touch on WeChat. | 我们微信上保持联系。
 E | Good night! | 晚安！
+# Talking about the food | 聊菜品
+E | What is this dish called? | 这道菜叫什么？
+M | What is it made of? | 这是用什么做的？
+E | Is this dish spicy? | 这道菜辣不辣？
+M | It's a little spicy, but it's delicious. | 有点儿辣，但是很好吃。
+M | The fish is very fresh. | 这条鱼很新鲜。
+M | I've never eaten this before. | 我以前没吃过这个。
+E | Thank you, I'll help myself. | 谢谢，我自己来。
+M | I'm allergic to seafood. | 我对海鲜过敏。
+E | I don't eat pork. | 我不吃猪肉。
+M | Are there any vegetarian dishes? | 有素菜吗？ | 素菜 = vegetable dish
+M | Do you prefer rice or noodles? | 您喜欢吃米饭还是面条？
+M | The Peking duck here is wonderful. | 这里的北京烤鸭太好吃了。 | 烤鸭 = roast duck
+M | Please don't order too much. | 别点太多，够吃就好。
+M | It smells so good! | 闻起来真香！ | 闻起来 = it smells
+M | This tastes a bit like a Singapore dish. | 这个味道有点儿像新加坡菜。
+M | Could you teach me to make this? | 您能教[jiāo]我做这道菜吗？
 `
 });

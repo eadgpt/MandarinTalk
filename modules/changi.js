@@ -135,5 +135,22 @@ M | Thank you all for coming today. | 感谢各位今天的到来。 | 到来 = 
 H | We look forward to working with you more in future. | 期待今后和各位有更多的合作。 | 期待 = look forward to · 今后 = from now on
 M | Let me see you to your car. | 我送各位上车。 | 送 = see someone off
 M | Have a safe journey, and you are welcome back any time. | 祝各位一路平安，欢迎再来。 | 欢迎再来 = "welcome, come again"
+# Shopping, tax refund and food | 购物、退税与美食
+E | Where would you like to eat? | 您想去哪儿吃饭？
+E | There are many places to eat here. | 这里有很多吃饭的地方。
+M | Would you like to try some local food? | 要不要尝尝本地美食？ | 尝尝 = have a taste · 美食 = good food
+M | Hainanese chicken rice is Singapore's best-known dish. | 海南鸡饭是新加坡最有名的一道菜。 | 道 = (measure word: dishes)
+M | Many visitors buy pandan cake as a gift. | 很多游客买斑斓蛋糕当伴手礼。 | 斑斓 = pandan · 伴手礼 = a small gift to take home
+M | The duty-free shops are after immigration. | 免税店在出境以后的区域。 | 免税店 = duty-free shop
+M | You can also buy duty-free when you arrive. | 到达的时候也可以买免税品。 | 免税品 = duty-free goods
+M | Visitors can claim a tax refund on their shopping. | 游客购物可以申请退税。 | 退税 = tax refund
+H | The goods tax in Singapore is nine percent. | 新加坡的消费税是百分之九。 | 消费税 = goods and services tax (GST)
+M | The tax refund machines are in the departure hall. | 退税机在出发大厅。 | 退税机 = tax refund machine
+M | Please keep your receipts and passport ready. | 请准备好收据和护照。
+M | Many shops take WeChat Pay and Alipay. | 很多商店可以用微信和支付宝付款。
+M | We still have half an hour to look around. | 我们还有半个小时可以逛一逛。 | 逛 = stroll, look around the shops
+M | Let's meet here again at three o'clock. | 我们三点在这里集合。 | 集合 = gather, meet up
+E | Take your time, there's no rush. | 您慢慢看，不着急。
+M | Shall I carry that for you? | 这个我来帮您拿吧？
 `
 });

@@ -124,5 +124,21 @@ M | I'll come back again. | 我下次还会再来。
 H | Please refund the deposit to my card. | 押金请退回到我的卡上。
 H | Were you happy with your stay? | 您对这次入住还满意吗？
 M | Everything was great, thank you. | 一切都很好，谢谢。
+# Breakfast and small requests | 早餐与小需求
+M | Is breakfast a buffet? | 早餐是自助的吗？ | 自助 = self-service, buffet
+E | What time does breakfast finish? | 早餐几点结束？
+M | Please fry me an egg. | 请给我煎个鸡蛋。 | 煎 = pan-fry
+E | Do you have soy milk? | 有豆浆吗？ | 豆浆 = soy milk
+E | Which floor is the gym on? | 健身房在几楼？
+M | Do I need to book the pool? | 游泳池需要预约吗？ | 预约 = book a time
+M | Could I have two more bottles of water? | 可以再给我两瓶水吗？
+M | Can I drink the tap water? | 自来水可以直接喝吗？ | 自来水 = tap water
+M | How do I use this kettle? | 这个热水壶怎么用？ | 热水壶 = kettle
+E | How do I turn off this light? | 这个灯怎么关？
+M | The curtains won't close. | 窗帘关不上。 | 窗帘 = curtains
+M | I'd like to change to a room with two beds. | 我想换一间双床房。 | 双床房 = twin room
+M | Please clean the room after ten. | 请十点以后再打扫房间。
+M | Could you put this in the fridge for me? | 可以帮我把这个放进冰箱吗？ | 冰箱 = fridge
+M | Could you get me a car for seven tomorrow morning? | 可以帮我叫一辆明天早上七点的车吗？
 `
 });

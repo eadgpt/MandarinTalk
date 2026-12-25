@@ -128,5 +128,21 @@ M | My ticket includes lounge access. | 我的机票可以进休息室。
 M | How long is the layover? | 中转时间有多长？
 H | Do I need to collect my bags and check them in again? | 我需要提取行李再重新托运吗？
 E | Welcome to Singapore. | 欢迎来到新加坡。
+# Lost, late and extra help | 丢失、误机与特殊协助
+E | Please help me. | 请帮帮我。
+M | Where is the lost and found? | 失物招领处在哪里？ | 失物招领 = lost and found
+M | I left my phone at security. | 我把手机落[là]在安检处了。 | 落 here is là (to leave behind)
+M | I've missed my flight. What should I do? | 我误机了，怎么办？ | 误机 = miss a flight
+M | Can I change to the next flight? | 我可以改签下一班吗？ | 改签 = change a ticket to another flight
+M | Is there an extra charge? | 需要另外付费吗？ | 另外 = extra, separately
+M | My flight is boarding. May I go ahead of you? | 我的航班在登机了，可以让我先过吗？
+M | My next flight leaves in forty minutes. | 我的下一班飞机四十分钟后起飞。
+M | I need a wheelchair. | 我需要一辆轮椅。
+M | My mother can't walk very far. | 我妈妈走不了[liǎo]太远。 | 走不了 = cannot walk
+M | Please sit down for a moment. Someone will come to help you. | 您先坐一下，马上有人来帮您。
+E | Where is the baby care room? | 母婴室在哪里？ | 母婴室 = baby care room
+M | My child is flying alone. | 我的孩子一个人坐飞机。
+H | We'd like the unaccompanied child service. | 我们想申请无人陪伴儿童服务。 | 无人陪伴 = unaccompanied
+M | Could you announce this passenger's name? | 可以广播找一下这位旅客吗？ | 广播 = make an announcement
 `
 });

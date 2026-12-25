@@ -124,5 +124,20 @@ H | We are cutting carbon emissions by twenty percent. | 我们正在把碳排�
 M | New aircraft use less fuel. | 新飞机更省油。
 H | The fleet's average age is six years. | 机队的平均机龄是六年。
 M | Do you have any safety concerns? | 您有什么安全方面的顾虑吗？
+# New routes and growth | 新航线与增长
+M | We plan to open three new routes this year. | 我们今年计划开通三条新航线。
+M | The first flight is on the first of March. | 首航是三月一号。 | 首航 = first flight of a route
+H | Demand on this route is strong. | 这条航线的需求很旺盛。 | 旺盛 = strong, vigorous
+M | We'll start with four flights a week. | 我们先每周飞四班。
+M | Later we'll go up to one flight a day. | 以后会增加到每天一班。
+H | Slots are very tight in the morning. | 早上的航班时刻非常紧张。 | 时刻 = slot (take-off or landing time)
+H | We have an incentive scheme for new routes. | 我们对新航线有奖励政策。 | 奖励政策 = incentive scheme
+H | We can promote the route together. | 我们可以一起推广这条航线。 | 推广 = promote
+M | Many Chinese travellers like to visit Singapore. | 很多中国游客喜欢来新加坡玩。
+H | Visa-free travel between the two countries helps a lot. | 两国互免签证，帮助很大。 | 互免签证 = each side needs no visa
+M | Transfer passengers are very important to us. | 中转旅客对我们很重要。
+M | Which cities are you looking at? | 你们在考虑哪些城市？
+H | We're watching this market closely. | 我们在密切关注这个市场。 | 密切关注 = watch closely
+H | It usually takes a year or two to make a profit. | 一般要一两年才能盈利。 | 盈利 = make a profit
 `
 });

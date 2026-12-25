@@ -145,5 +145,20 @@ H | What worries you most right now? | 您现在最担心的是什么？
 H | Which market are you most optimistic about? | 您最看好哪个市场？ | 看好 = "look good" → be bullish on
 H | What kind of people do you value most? | 您最看重什么样的人才？ | 看重 = "look heavy" → value highly. 看好 = bullish on.
 H | You really do take the long view. | 您的眼光真长远。 | 眼光 = "eye light" → vision, foresight
+# Praise and modest replies | 称赞与谦虚回应
+M | Your company is growing really fast. | 贵公司发展得[de]真快。 | 贵公司 = your company (respectful)
+M | Your talk today was excellent. | 您今天讲得[de]非常精彩。 | 精彩 = brilliant, wonderful
+M | You have a lot of experience in this area. | 您在这方面经验很丰富。
+M | You're flattering me. | 您过奖了。 | 过奖 = praise too much. The usual modest reply
+H | I'm really not that good. | 实在不敢当。 | 不敢当 = I don't deserve it. For high praise from a senior person
+M | There is still a lot for me to learn. | 我要学的还有很多。
+H | It's all thanks to the team. | 这都是团队的功劳。 | 功劳 = credit, contribution
+H | It's an honour to work with you. | 能和您共事是我的荣幸。 | 共事 = work together
+M | Congratulations on your promotion! | 恭喜您高升！ | 高升 = be promoted (warm, a little formal)
+H | Congratulations on opening the new office. | 祝贺贵公司新办公室启用。 | 启用 = start using
+H | Your thinking is very clear. | 您的思路非常清晰。 | 思路 = line of thinking
+M | I'll keep working hard. | 我会继续努力的。
+M | It was a small thing. Please don't mention it. | 一点小事，不用客气。
+H | We couldn't have done this without your support. | 没有您的支持，我们做不到。
 `
 });

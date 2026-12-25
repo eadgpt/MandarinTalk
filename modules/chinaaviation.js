@@ -130,5 +130,21 @@ M | Which province is that city in? | 那个城市在哪个省？
 M | I've been to Sichuan, but never to Yunnan. | 我去过四川，但是没去过云南。
 M | Which Chinese city do you like best? | 您最喜欢中国的哪个城市？
 M | Next time I'm in Shanghai, I'll come and see you. | 下次到上海，我去找您。
+# Visiting a Chinese airport | 参观中国的机场
+M | Thank you for arranging this visit. | 谢谢你们安排这次参观。
+M | This is my first time at Daxing Airport. | 这是我第一次来大兴机场。
+E | This terminal is so big! | 这座航站楼真大！
+H | How many passengers did you handle last year? | 你们去年的旅客吞吐量[liàng]是多少？ | 吞吐量 = traffic, throughput (swallow and spit: in and out)
+H | How much of that is international? | 其中国际旅客占多少？ | 占 = make up (a share of)
+M | How many runways do you have? | 你们有几条跑道？
+M | Which airlines are based here? | 哪些航空公司的基地在这里？
+M | We'd like to see your self-service bag drop. | 我们想看看你们的自助托运设备。
+H | How do you handle the Spring Festival rush? | 春运期间，你们怎么应对客流高峰？ | 春运 = the Spring Festival travel rush · 应对 = cope with
+M | You must be very busy in Golden Week. | 黄金周你们一定很忙吧？ | 黄金周 = Golden Week, the October holiday
+H | Is the new terminal in use yet? | 新航站楼投入使用了吗？ | 投入使用 = put into use
+H | Could we see the operations centre? | 我们可以参观一下运行指挥中心吗？ | 指挥中心 = control centre
+M | We'd love to learn from your experience. | 我们很想学习你们的经验。
+M | You're welcome to visit Changi any time. | 欢迎你们随时来樟宜机场参观。
+H | Your passenger traffic has recovered very fast. | 你们的客流恢复得[de]很快。 | 客流 = flow of passengers
 `
 });
