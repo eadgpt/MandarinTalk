@@ -311,6 +311,17 @@ input:focus,textarea:focus{border-color:var(--accent);outline:0}
 }
 @media(min-width:900px) and (max-width:1120px){.bar div{grid-template-columns:repeat(5,auto)}.bar a{gap:6px;padding:0 8px}.gearbar{font-size:0;gap:0;padding:0 10px}}
 
+/* help, inside Settings */
+.helpb{gap:7px;color:var(--accent);background:var(--tint);margin-right:2px}
+.help{grid-column:1/-1}
+.hq{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 0;border-top:1px solid var(--line);font-weight:650;line-height:1.3}.hq:first-child{border-top:0}.hq span{flex:1}
+.hq svg{color:var(--accent);transition:transform .2s}.hq[aria-expanded=true]{color:var(--accent)}.hq[aria-expanded=true] svg{transform:rotate(90deg)}
+.ha{padding:0 0 14px;line-height:1.5}.ha ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}.ha li b{font:600 calc(20px*var(--fs)) var(--zh);margin-right:4px}.ha li s{display:inline-block;min-width:2.6em}
+/* tool tips */
+#tip{position:fixed;z-index:95;max-width:min(300px,calc(100vw - 20px));background:#ffd27a;color:#2a1d00;border-radius:14px;padding:10px 14px;font-size:calc(15px*min(var(--fs),1.25));font-weight:600;line-height:1.35;box-shadow:0 6px 24px #0006;pointer-events:none}
+#tip[hidden]{display:none}#tip::after{content:"";position:absolute;left:var(--ax);top:-6px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:3px}#tip.up::after{top:auto;bottom:-6px}
+#tip.hint{pointer-events:auto;padding:14px 16px 12px}#tip button{display:block;position:relative;z-index:1;margin-top:10px;min-height:44px;padding:0 18px;border-radius:12px;background:#2a1d00;color:#ffd27a;font-weight:650}
+a,button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* motion. Settings > Motion decides, on purpose: the phone's or computer's own reduce-motion setting is not asked. */
 @property --p{syntax:"<percentage>";inherits:true;initial-value:0%}
 .obj .mv-lamp,.obj .mv-fall{opacity:0}
@@ -348,7 +359,6 @@ input:focus,textarea:focus{border-color:var(--accent);outline:0}
 .in .bars div:nth-child(2) i{animation-delay:.05s}.in .bars div:nth-child(3) i{animation-delay:.1s}.in .bars div:nth-child(4) i{animation-delay:.15s}.in .bars div:nth-child(5) i{animation-delay:.2s}.in .bars div:nth-child(6) i{animation-delay:.25s}.in .bars div:nth-child(7) i{animation-delay:.3s}
 .skyl{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}.skyl svg{position:absolute;top:100%;filter:drop-shadow(0 0 14px #ff9d3f99)}
 .leaving{pointer-events:none}
-.set #pb>.half[data-k=motion]{grid-column:1/-1}
 #main{overflow-x:clip}
 /* out of sight, or behind a practice round: stand still */
 .still [class*=mv-],.busy .art [class*=mv-]{animation:none!important}

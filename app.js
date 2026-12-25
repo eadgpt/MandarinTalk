@@ -17,7 +17,7 @@ const IC={
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',find:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',bag:'<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3M4 13h16"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   big:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',slow:'<path d="M4 16h14a3 3 0 0 0 3-3v-1h-3"/><path d="M5 16a6 6 0 0 1 12 0M8 16v3M15 16v3"/>',ear:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
-  talk:'<path d="M4 5h12v8H9l-5 4zM18 9h2v11l-4-3h-6v-1"/>',num:'<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>',bulb:'<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.3-1 2H9c0-.7-.3-1.3-1-2z"/>',set:'<path d="M4 8h8.4M17.6 8H20M4 16h2.4M11.6 16H20"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/>',aa:'<path d="M3 18 8 6l5 12M5 14h6M15 18l3-7 3 7M16 16h4"/>',next:'<path d="M6 5v14l9-7zM18 5v14"/>'
+  talk:'<path d="M4 5h12v8H9l-5 4zM18 9h2v11l-4-3h-6v-1"/>',num:'<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>',bulb:'<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.7-1 1.3-1 2H9c0-.7-.3-1.3-1-2z"/>',set:'<path d="M4 8h8.4M17.6 8H20M4 16h2.4M11.6 16H20"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/>',aa:'<path d="M3 18 8 6l5 12M5 14h6M15 18l3-7 3 7M16 16h4"/>',next:'<path d="M6 5v14l9-7zM18 5v14"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 1.9"/><path d="M12 17.2v.1"/>'
 };
 const ic=(n,s,f)=>I(IC[n],s,f);
 const gear=`<button class="round plain gear" data-a="settings" aria-label="Settings">${ic("set",24)}</button>`;
@@ -75,7 +75,7 @@ const pyText=p=>W(p).map(w=>w.syl.map(s=>s.p).join("")).join("");
 
 /* ───── progress ───── */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
-const S=Object.assign({pinyin:true,tones:true,fs:1,theme:"auto",slow:false,autoplay:true,engine:IOS?"online":"device",goal:10,motion:true},store.get("settings",{}));
+const S=Object.assign({pinyin:true,tones:true,fs:1,theme:"auto",slow:false,autoplay:true,engine:IOS?"online":"device",goal:10,motion:true,tips:true},store.get("settings",{}));
 // First visit after the new look: bring over progress, saved phrases, your own phrases and settings from the old look, once.
 if(!store.get("seeded",0)){
   const old=(k,d)=>{try{const v=JSON.parse(localStorage.getItem("mt_"+k+"_v1"));return v==null?d:v}catch(e){return d}};
@@ -334,16 +334,33 @@ const voiceNote=()=>{if(S.engine==="online")return"Online voice plays even when 
 function prefsBody(){const sw=(k,l,s=l)=>`<button class="line2 half" role="switch" aria-label="${l}" aria-checked="${!!S[k]}" data-a="sw" data-k="${k}"><span class="long">${l}</span><span class="short">${s}</span><i class="sw"></i></button>`;
   const sg=(k,l,o)=>`<div class="line2" role="group" aria-label="${l}"><span>${l}</span><div class="seg2">${o.map(([v,t])=>`<button data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`,f=fsAt();
   const wipe=(k,l,note,q,go)=>ask===k?`<div class="wipe on"><b>${q}</b><div class="two2"><button class="btn" data-a="wipeno">Keep it</button><button class="btn red" data-a="${k}">${go}</button></div></div>`:`<button class="wipe" data-a="ask" data-k="${k}"><b>${l}</b><span class="small">${note}</span></button>`;
-  return`<h3>Display</h3>${sw("pinyin","Show pinyin")}${sw("tones","Colour pinyin by tone","Tone colours")}${sw("motion","Motion")}
+  return`<h3>Display</h3>${sw("pinyin","Show pinyin")}${sw("tones","Colour pinyin by tone","Tone colours")}${sw("motion","Motion")}${sw("tips","Tool tips")}
   <div class="line2" role="group" aria-label="Text size"><span>Text size</span><div class="seg2 size"><button data-a="fs" data-k="down" data-n="-1" aria-label="Smaller text" ${f?"":"disabled"}>A−</button><span role="status">${Math.round(FS[f]*100)}%</span><button data-a="fs" data-k="up" data-n="1" aria-label="Larger text" ${f<FS.length-1?"":"disabled"}>A+</button></div></div>
   ${sg("theme","Theme",[["auto","Auto"],["light","Light"],["dark","Dark"]])}
   <h3>Audio</h3>${sg("engine","Voice",[["online","Online"],["device","This device"]])}${sw("slow","Slow voice")}${sw("autoplay","Auto-play in practice","Auto-play")}<p class="small note">${voiceNote()}</p>
   <h3>Start again</h3>${wipe("reset","Reset progress","Back to level 1. Keeps saved phrases, your own phrases and settings.","Set all progress back to zero? Saved phrases, your own phrases and settings stay.","Reset")}${wipe("erase","Erase everything","Like a brand-new user. Also removes saved phrases, your own phrases and settings.","Erase progress, saved phrases, your own phrases and settings? This cannot be undone.","Erase")}`}
-function drawPrefs(){const b=$("#pb");if(!b)return;const e=document.activeElement,d=e&&b.contains(e)?e.dataset:null;b.innerHTML=prefsBody();
+/* ───── help: opens inside Settings, so it never ends a practice round ───── */
+const tone=(n,z,p,t)=>`<li><b lang="zh-CN">${z}</b> <s class="t${n}" style="font-weight:700">${p}</s> ${t}</li>`;
+const HELP=[
+  ["Where do I start?","Tap <b>Start</b> on Home. It brings back phrases that are due, then adds a few new ones.<br>Or tap a hill to open that place and pick a topic."],
+  ["What does the tick do?","Tick a phrase when you know it. It comes back after 1, 3, 7, 14, 30, then 60 days, just before you would forget it.<br>Get it wrong in practice and it comes back the same day."],
+  ["Pinyin and tone colours","Pinyin is the spelling under the Chinese. The colour shows how your voice moves:<ul>"+tone(1,"妈","mā","high and flat")+tone(2,"麻","má","rising, like asking “huh?”")+tone(3,"马","mǎ","dips low")+tone(4,"骂","mà","falls sharply")+tone(5,"吗","ma","short and light")+"</ul>"],
+  ["Practise, Listen and Speak","<b>Practise</b> asks you to hear, build and recall phrases.<br><b>Listen</b> is hands free. It leaves a gap for you to repeat, and the ring shows how long you have.<br><b>Speak</b> draws the tune of a phrase. Record yourself and your line appears over it. It is a guide, not a mark."],
+  ["Get ready","Pick what is coming up, such as a dinner or a meeting, then how long you have. Fewer minutes gives you fewer lines. More time adds conversations and reminders."],
+  ["A phrase, up close","Tap any phrase to open it. Tap a word for its meaning, play it slowly, or tap <b>Show</b> to fill the screen for a driver or waiter."],
+  ["Saved and your own phrases","Tap <b>Save</b> on any phrase to keep it in Saved. You can add your own there too. Type the Chinese and the pinyin fills in."],
+  ["Goal, points and levels","Your daily goal is set in <b>Me</b>. You get 10 points for each phrase you know and 2 for each review. Points move you up a level."],
+  ["No sound?","Check the volume, then try the other <b>Voice</b> in Settings.<br><b>Online</b> needs internet. <b>This device</b> works without it, but an iPhone mutes it when the phone is on silent."],
+  ["No internet, or a new phone","After you open the app once with internet, it opens without it. Set Voice to This device for sound.<br>To move your progress, go to <b>Me</b>, then <b>Move to another phone</b>."]];
+let helping=false,hq=-1;
+const helpBody=()=>`<div class="help">${HELP.map(([q,a],i)=>`<button class="hq" data-a="hq" data-k="${i}" aria-expanded="${i===hq}"><span>${q}</span>${ic("go",20)}</button>${i===hq?`<div class="ha">${a}</div>`:""}`).join("")}</div>`;
+const setHead=()=>helping?`<button class="round plain" data-a="help" aria-label="Back to settings" style="margin-left:-12px">${ic("back",24)}</button><h2>Help</h2><button class="round plain" data-a="setshut" aria-label="Close">${ic("x")}</button>`:`<h2>Settings</h2><button class="pill helpb" data-a="help">${ic("help",20)} Help</button><button class="round plain" data-a="setshut" aria-label="Close">${ic("x")}</button>`;
+const setTitle=()=>{$(".sethead").innerHTML=setHead();$(".set .sheet").setAttribute("aria-label",helping?"Help":"Settings")};
+function drawPrefs(){const b=$("#pb");if(!b)return;const e=document.activeElement,d=e&&b.contains(e)?e.dataset:null;b.innerHTML=helping?helpBody():prefsBody();
   if(d){const x=$$("button",b).find(x=>x.dataset.a===d.a&&x.dataset.k===d.k&&x.dataset.v===d.v&&!x.disabled)||(ask?$('[data-a="wipeno"]',b):$("button",b));x.focus({preventScroll:true})}
   if(ask)$(".wipe.on",b).scrollIntoView({block:"nearest"})}
-function settings(){from=document.activeElement;ask="";prefs.innerHTML=`<div class="shade set fresh" data-a="setshut"><div class="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="sethead"><h2>Settings</h2><button class="round plain" data-a="setshut" aria-label="Close">${ic("x")}</button></div><div id="pb">${prefsBody()}</div></div></div>`;$(".sethead button").focus({preventScroll:true})}
-function setshut(){away(prefs);prefs.innerHTML="";ask="";if(from&&from.isConnected)from.focus({preventScroll:true});from=null}
+function settings(){from=document.activeElement;ask="";helping=false;hq=-1;tipHide();prefs.innerHTML=`<div class="shade set fresh" data-a="setshut"><div class="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="sethead">${setHead()}</div><div id="pb">${prefsBody()}</div></div></div>`;$(".sethead [data-a=setshut]").focus({preventScroll:true})}
+function setshut(){tipHide();hintSoon();away(prefs);prefs.innerHTML="";ask="";if(from&&from.isConnected)from.focus({preventScroll:true});from=null}
 const night=matchMedia("(prefers-color-scheme:dark)");if(night.addEventListener)night.addEventListener("change",()=>apply());
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=drawPrefs;
 const tint=()=>{const t=$("#tc");if(t)t.content=getComputedStyle(document.body).backgroundColor};
@@ -389,7 +406,7 @@ function turn(n){const g=listOf();if(!g)return;const w=g.clientWidth,last=g.chil
 const depth=h=>{const s=h.split("/");return{"":0,m:1,keys:2,t:2,pack:1,talks:1,search:1}[s[1]]||0},tabAt=h=>TABS.findIndex(t=>t[0]===h);
 function arrive(from,to){const a=depth(from),b=depth(to),d=a!==b?b-a:(tabAt(to)-tabAt(from)||1);slide($(".page",main),d>0?"30px":"-30px","0",{duration:260})}
 const RUN={practise,talk,listen,speak:speakRun,numbers};
-function route(){hush();L=null;T=null;if(K&&K.r){try{K.r.stop()}catch(e){}}K=null;cur=null;const sh=$("#show");if(sh)sh.remove();const h=location.hash||"#/";
+function route(){tipHide();hintSoon();hush();L=null;T=null;if(K&&K.r){try{K.r.stop()}catch(e){}}K=null;cur=null;const sh=$("#show");if(sh)sh.remove();const h=location.hash||"#/";
   const from=now,opened=!main._k;if(h!==now){if(!RUN[now.split("/")[1]])prev=now||"#/";now=h}
   const[,pg,a,b,c]=h.split("/");
   if(RUN[pg]){if(!main.innerHTML){main.innerHTML=P.home();draw()}RUN[pg](a,b);return}
@@ -407,7 +424,7 @@ const A={
   know(b,p){if(known.has(p.id)){known.delete(p.id);delete SRS[p.id];save()}else got(p);mark(b,known.has(p.id));if(known.has(p.id))anim(b,[{transform:"scale(.7)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:300,easing:"ease-out"})},
   py(){S.pinyin=!S.pinyin;save();apply()},f(b){P.f=b.dataset.f;route()},mins(b){P.mins=+b.dataset.n;route()},pv(b){P.pv=b.dataset.v;route()},tg(b){P.tg=+b.dataset.n;route()},add(){P.add=!P.add;route();if(P.add)$("#aEn").focus()},move(){P.move=!P.move;route()},turn(b){turn(+b.dataset.n)},
   goal(b){S.goal=+b.dataset.n;save();route()},
-  settings,setshut,sw(b){const k=b.dataset.k;S[k]=!S[k];save();apply()},set(b){S[b.dataset.k]=b.dataset.v;save();apply();if(b.dataset.k==="engine"){toldVoice=0;speak("你好")}},fs(b){S.fs=FS[Math.max(0,Math.min(FS.length-1,fsAt()+ +b.dataset.n))];save();apply()},
+  settings,setshut,gotit(){tipHide();setTimeout(hint,350)},help(){helping=!helping;hq=-1;ask="";setTitle();drawPrefs();const s=$(".set .sheet");s.scrollTop=0;slide($("#pb"),helping?"26px":"-26px","0",{duration:220});$(".sethead button").focus({preventScroll:true})},hq(b){hq=hq===+b.dataset.k?-1:+b.dataset.k;drawPrefs();const a=$(".ha");if(a){slide(a,"0","-8px",{duration:200});a.scrollIntoView({block:"nearest"})}},sw(b){const k=b.dataset.k;S[k]=!S[k];if(k==="tips"){tipHide();if(S.tips)store.set("tipseen",[])}save();apply()},set(b){S[b.dataset.k]=b.dataset.v;save();apply();if(b.dataset.k==="engine"){toldVoice=0;speak("你好")}},fs(b){S.fs=FS[Math.max(0,Math.min(FS.length-1,fsAt()+ +b.dataset.n))];save();apply()},
   ask(b){ask=b.dataset.k;drawPrefs()},wipeno(){ask="";drawPrefs()},
   reset(){known.clear();for(const o of[SRS,days,slips])for(const k in o)delete o[k];reviews=0;counted.clear();done.clear();store.set("done",[]);store.set("last","changi");save();setshut();if(location.hash&&location.hash!=="#/")location.hash="#/";else route();toast("Progress is back to level 1.")},
   erase(){try{Object.keys(localStorage).filter(k=>k.startsWith(PRE)||k.startsWith("mt_")).forEach(k=>localStorage.removeItem(k))}catch(e){}store.set("seeded",1);location.hash="#/";location.reload()},shut(){away(over);over.innerHTML="";hush();if(cur){cur=null;location.hash=backTo}},
@@ -432,9 +449,49 @@ document.addEventListener("click",e=>{const wd=e.target.closest(".sheet [data-w]
   if(b){if(b.classList.contains("shade")&&e.target!==b)return;const p=row&&ALL().find(x=>x.id===row.dataset.id);if(A[b.dataset.a])A[b.dataset.a](b,p);return}
   if(row&&row.dataset.href)location.hash=row.dataset.href;
   const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute("href")===(location.hash||"#/"))route()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(prefs.innerHTML)setshut();else if($("#show"))A.unshow();else if($(".shade"))A.shut();else if($(".run"))location.hash=R.back}if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-w]")){e.preventDefault();word(+e.target.dataset.w)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!bub.hidden)tipHide();else if(helping&&prefs.innerHTML)A.help();else if(prefs.innerHTML)setshut();else if($("#show"))A.unshow();else if($(".shade"))A.shut();else if($(".run"))location.hash=R.back}if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-w]")){e.preventDefault();word(+e.target.dataset.w)}});
 document.addEventListener("input",e=>{if(e.target.id==="q"){P.q=e.target.value;$("#hits").innerHTML=hits(P.q);fit()}if(e.target.id==="nin"){const v=+e.target.value.replace(/\D/g,"").slice(0,12);N.v=v;e.target.value=v?v.toLocaleString("en"):"";$("#nout").innerHTML=numHTML(v,1)}});
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="add"){const en=$("#aEn").value.trim(),zh=$("#aZh").value.trim();if(!isHan(zh))return toast("Type the Chinese characters in the second box.");store.set("mine",store.get("mine",[]).concat([[en,zh]]));idx=null;P.add=false;route();toast("Added.")}});
+/* ───── tool tips. Rest the mouse on a button, or press and hold it on a phone. The first visit to some pages also points one thing out, once. ───── */
+const tick="Tick it when you know it. It comes back later, before you forget it.",hear="Hear it";
+const TIPS=[
+  ['[data-a=settings]',"Settings and help"],['a[href="#/search"]',"Search in English, Chinese, pinyin, or type a number"],
+  ['.week',"Each bar is one day. It fills as you reach your daily goal."],['.today .btn.main,#bar a[href="#/practise"]',"Brings back phrases that are due, then adds a few new ones"],
+  ['a[href="#/prep"]',"Only the lines you need for something coming up"],['#bar a[href="#/saved"]',"Phrases you saved, and your own"],['#bar a[href="#/me"]',"Your level, daily goal and coming reviews"],
+  ['.kn',"Phrases you know here, out of all of them"],['.pie',"The ring fills as you learn this topic"],
+  ['.trio a[href^="#/practise"]',"Hear, build and recall phrases from this place"],['.trio a[href^="#/listen"]',"Hands free, with a gap for you to repeat"],['.trio a[href^="#/speak"]',"See the tune of a phrase and your own voice over it"],
+  ['.bartop a[href^="#/practise"]',"Practise just this topic"],['[data-a=say],[data-a=sayraw],[data-a=psay],[data-a=qsay],[data-a=ksay]',hear],['[data-a=know],[data-a=pknow]',tick],
+  ['[data-a=py]',"Show or hide the pinyin"],['[data-a=f][data-f=new]',"Only the phrases you have not ticked"],['[data-a=card],[data-a=fav]',"Keep it in Saved"],
+  ['[data-a=pslow]',"Hear it slowly"],['[data-a=psaid]',"Say it yourself and compare the tune"],['[data-a=show]',"Fill the screen with it, for a driver or waiter to read"],
+  ['[data-a=krec]',"Record yourself. Your line appears over the tune."],['[data-a=kmine]',"Hear your own recording"],['[data-a=ksample]',"An example with one tone wrong"],
+  ['[data-a=mins]',"Fewer minutes gives you fewer lines"],['.lin',"Points to your next level: 10 for each phrase you know, 2 for each review"],['.bars>div',"Phrases coming back for review that day"],['[data-a=goal]',"How many phrases to do each day"],['[data-a=move]',"Copy your progress to another phone"],
+  ['[data-k=pinyin]',"The spelling under the Chinese"],['[data-k=tones]',"Gives each tone its own colour in the pinyin"],['[data-k=motion]',"Moving pictures and page effects"],['[data-k=tips]',"Short explanations like this one"],['[data-k=slow]',"Every phrase plays slower"],['[data-k=autoplay]',"Practice plays the sound by itself"],
+  ['[data-v=online]',"Needs internet. Plays even when an iPhone is on silent."],['[data-v=device]',"Works without internet. An iPhone on silent mutes it."],['[data-k=reset]',"Back to level 1. Saved phrases stay."],['[data-k=erase]',"Removes everything, like a brand-new user"]];
+const TJ=TIPS.map(t=>t[0]).join(),tipOf=t=>t&&t.closest?t.closest(TJ):null,seenEl=s=>$$(s).find(e=>{const r=e.getBoundingClientRect();return r.width&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth});
+const bub=$("#tip");let tipT=0,hintT=0,hideT=0,held=false,hinting="";
+const seen=()=>store.get("tipseen",[]);
+function tipHide(){clearTimeout(tipT);clearTimeout(hideT);if(hinting){store.set("tipseen",[...new Set([...seen(),hinting])]);hinting=""}bub.hidden=true}
+function tipShow(e,html,hint){tipHide();if(!e||!e.isConnected)return;hinting=hint||"";bub.innerHTML=html;bub.className=hint?"hint":"";bub.setAttribute("role",hint?"status":"tooltip");bub.hidden=false;
+  const r=e.getBoundingClientRect(),w=bub.offsetWidth,h=bub.offsetHeight,cx=Math.max(16,Math.min(innerWidth-16,(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2)),up=hint?hint==="tune"||r.bottom+h+20>innerHeight:r.top-h-14>6,x=Math.max(10,Math.min(innerWidth-w-10,cx-w/2)),y=up?r.top-h-12:r.bottom+12;
+  bub.classList.toggle("up",up);bub.style.left=x+"px";bub.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+"px";bub.style.setProperty("--ax",Math.max(16,Math.min(w-16,cx-x))+"px");slide(bub,"0",up?"6px":"-6px",{duration:160})}
+const tipFor=e=>tipShow(e,(TIPS.find(t=>e.matches(t[0]))||[])[1]||"");
+const HINTS={
+  "":[["gear",'.gear,.gearbar',()=>matchMedia("(hover:hover)").matches?"Help is in here. To see what a button does, rest the mouse on it.":"Help is in here. To see what a button does, press and hold it."],["hill",'.stop',()=>"Each hill is a place. Tap one to see its phrases."]],
+  m:[["trio",'.trio',()=>"Practise quizzes you. Listen is hands free. Speak shows the tune of your voice."]],
+  t:[["phrase",'.ph .g',()=>"Tap a phrase to open it: word meanings, slow sound, or fill the screen to show someone."]],
+  speak:[["tune",'.tone',()=>"This is how your voice should rise and fall. Tap the microphone to see yours over it."]],
+  me:[["bars",'.bars',()=>"These are phrases coming back for review, day by day."]]};
+function hint(){clearTimeout(hintT);if(!S.tips||prefs.innerHTML||$(".shade")||$("#show")||!bub.hidden)return;const s=seen(),n=(HINTS[(location.hash||"#/").split("/")[1]||""]||[]).find(x=>!s.includes(x[0]));if(!n)return;const e=seenEl(n[1]);if(e)tipShow(e,`<p>${n[2]()}</p><button data-a="gotit">Got it</button>`,n[0])}
+const hintSoon=()=>{clearTimeout(hintT);hintT=setTimeout(hint,1000)};
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!S.tips||hinting)return;const t=tipOf(e.target);if(t&&t===tipOf(e.relatedTarget))return;clearTimeout(tipT);if(!bub.hidden)tipHide();if(t)tipT=setTimeout(()=>tipFor(t),550)});
+document.addEventListener("pointerdown",e=>{held=false;if(bub.contains(e.target))return;tipHide();const t=tipOf(e.target);if(e.pointerType==="mouse"||!S.tips||!t)return;const x=e.clientX,y=e.clientY;tipT=setTimeout(()=>{held=true;tipFor(t)},480);
+  const mv=v=>{if(Math.hypot(v.clientX-x,v.clientY-y)>10)end()},end=()=>{clearTimeout(tipT);removeEventListener("pointermove",mv);removeEventListener("pointerup",end);removeEventListener("pointercancel",end);if(held){clearTimeout(hideT);hideT=setTimeout(tipHide,2800)}};
+  addEventListener("pointermove",mv);addEventListener("pointerup",end);addEventListener("pointercancel",end)});
+document.addEventListener("click",e=>{if(held){held=false;e.preventDefault();e.stopImmediatePropagation()}},true);   // a press-and-hold explains the button and does not press it
+document.addEventListener("contextmenu",e=>{if(S.tips&&matchMedia("(hover:none)").matches&&tipOf(e.target))e.preventDefault()});
+document.addEventListener("focusin",e=>{if(!S.tips||hinting||!e.target.matches(":focus-visible"))return;const t=tipOf(e.target);clearTimeout(tipT);if(t)tipT=setTimeout(()=>tipFor(t),550)});
+document.addEventListener("focusout",()=>{if(!hinting&&!held)tipHide()});
+addEventListener("scroll",()=>{if(!bub.hidden&&!hinting)tipHide();else if(!bub.hidden){hinting="";tipHide()}},true);
 window.__mt={numZh,numVal,words,ALL,DICT,W,pitch,tones,isHan,M};
 apply();route();
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||""))fit()},120)});
