@@ -8,7 +8,11 @@ MT.areas = [
   { id: "priority", title: "Priority", zh: "重点" },   // shown first on the home page
   { id: "aviation", title: "Aviation", zh: "航空" },
   { id: "business", title: "Business", zh: "商务" },
-  { id: "travel",   title: "Travel",   zh: "旅行" }
+  { id: "travel",   title: "Travel",   zh: "旅行" },
+  { id: "spring", title: "Spring", zh: "春" },   // the four seasons are the Business side
+  { id: "summer", title: "Summer", zh: "夏" },
+  { id: "autumn", title: "Autumn", zh: "秋" },
+  { id: "winter", title: "Winter", zh: "冬" }
 ];
 
 MT.files = [
@@ -18,8 +22,17 @@ MT.files = [
   "hotel", "transport", "everyday"              // travel
 ];
 
+// The Business side: 20 lessons, in this order. A new one also needs a place in MTX.biz.day in business.js.
+MT.files.push(
+  "meet", "habits", "party", "inout", "tasks",
+  "missing", "paperwork", "venue", "company", "factory",
+  "sales", "opening", "price", "toast", "returns",
+  "problems", "hiring", "report", "contract", "goodbye"
+);
+
 // Newest first. The top entry shows on the home page.
 MT.changelog = [
+  { date: "2026-12-26", text: "Everyday and Business in one app: 20 business lessons, 20 more conversations and 10 more events. One daily goal and one review pile for both." },
   { date: "2026-12-26", text: "Help in Settings, and Tool tips: rest the mouse on a button, or press and hold it on a phone, to see what it does." },
   { date: "2026-12-26", text: "Motion: planes, trains, lanterns and tea steam move, and practice, tones and conversations respond as you go. Switch it on or off in Settings." },
   { date: "2026-12-26", text: "New look: one landscape from dawn to night, Get ready for an event, 17 conversations, 225 more phrases, a line that shows your tones, and it opens with no internet." },
