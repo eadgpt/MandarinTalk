@@ -1,8 +1,15 @@
 (function(){
 "use strict";
 /* ───── storage. The look before 26 Dec 2026 kept its progress under mt_..., which stays as it was. ───── */
-const mem={},PRE="mt2_";
+// While this is a preview it works on its own copy (mtp_...), so nothing tried here changes the real app's progress.
+const mem={},PRE=window.PREVIEW?"mtp_":"mt2_";
 const store={get(k,d){try{const v=localStorage.getItem(PRE+k);return v==null?(k in mem?mem[k]:d):JSON.parse(v)}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem(PRE+k,JSON.stringify(v))}catch(e){}}};
+// The preview starts with a copy of the real progress, plus anything done in the separate Business Mandarin app. Both originals are only read.
+if(window.PREVIEW&&!store.get("copied",0)){
+  try{for(const k of Object.keys(localStorage))if(k.startsWith("mt2_"))store.set(k.slice(4),JSON.parse(localStorage.getItem(k)))}catch(e){}
+  const biz=(k,d)=>{try{const v=JSON.parse(localStorage.getItem("mb_"+k));return v==null?d:v}catch(e){return d}};
+  for(const k of["known","favs","cards","done"])if(biz(k,[]).length)store.set(k,[...new Set([...store.get(k,[]),...biz(k,[])])]);
+  store.set("srs",{...biz("srs",{}),...store.get("srs",{})});store.set("copied",1)}
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33)^s.charCodeAt(i);return(h>>>0).toString(36)};
@@ -24,6 +31,8 @@ const gear=`<button class="round plain gear" data-a="settings" aria-label="Setti
 
 /* ───── phrases: same files and same ids as today's app, so progress carries over ───── */
 const DICT={};MTX.words.split("|").forEach(w=>{const i=w.indexOf(" ");DICT[w.slice(0,i)]=w.slice(i+1)});
+// Business words explain a tapped word on both sides, but only decide where words split in business sentences, so everyday ones stay as they were.
+const BIZW=new Set(),BIZ=new Set(MTX.biz.day.map(d=>d[0]));MTX.biz.words.split("|").forEach(w=>{const i=w.indexOf(" "),z=w.slice(0,i);if(!DICT[z])BIZW.add(z);DICT[z]=w.slice(i+1)});
 function parse(id,text){
   const G=[];let g=null;
   text.split("\n").forEach(raw=>{const l=raw.trim();if(!l||l.startsWith("//"))return;
@@ -31,8 +40,10 @@ function parse(id,text){
     const p=l.split("|").map(s=>s.trim());let lvl="M";if(/^[EMH]$/.test(p[0]))lvl=p.shift();const[en,zr,note]=p;if(!en||!zr)return;
     let zh="",ov={};for(let i=0;i<zr.length;i++){if(zr[i]==="["){const j=zr.indexOf("]",i);ov[zh.length-1]=zr.slice(i+1,j);i=j;continue}zh+=zr[i]}
     if(!g){g={title:"Phrases",zh:"",items:[]};G.push(g)}
-    (note||"").split(/ · |\. (?=[一-鿿])/).forEach(s=>{const r=s.match(/^([一-鿿]{1,8})(?: [^\s=]+)?\s*=\s*(.+)$/);if(r&&!DICT[r[1]])DICT[r[1]]=r[2].replace(/\.$/,"")});
+    (note||"").split(/ · |\. (?=[一-鿿])/).forEach(s=>{const r=s.match(/^([一-鿿]{1,8})(?: [^\s=]+)?\s*=\s*(.+)$/);if(r&&!DICT[r[1]]){DICT[r[1]]=r[2].replace(/\.$/,"");if(BIZ.has(id))BIZW.add(r[1])}});
     g.items.push({id:id+"-"+hash(zh),mod:id,en,zh,ov,lvl,note:note||"",group:g.title})});
+  // In the business lessons every key word is also a word you can tap for its meaning.
+  G.filter(x=>x.title==="Key words").forEach(x=>x.items.forEach(p=>{if(!DICT[p.zh]){DICT[p.zh]=p.en;BIZW.add(p.zh)}}));
   return G}
 const M=MT.modules.map(d=>{const groups=parse(d.id,d.phrases);return{...d,groups,items:groups.flatMap(g=>g.items),
   keys:(d.keys||"").split("\n").map(s=>s.trim()).filter(Boolean).map(l=>{const i=l.indexOf("|");return[l.slice(0,i).trim(),l.slice(i+1).trim()]})}});
@@ -49,11 +60,13 @@ const TONE={1:"āēīōūǖ",2:"áéíóúǘ",3:"ǎěǐǒǔǚ",4:"àèìòùǜ"}
 const toneOf=py=>{for(const t in TONE)if([...py].some(c=>TONE[t].includes(c)))return+t;return 5};
 const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter("zh",{granularity:"word"}):null,isHan=c=>/[一-鿿]/.test(c);
 // Everyday words whose second part is said lightly, with no tone mark.
-const NEU=Object.fromEntries("谢谢 xiè xie|舒服 shū fu|麻烦 má fan|时候 shí hou|地方 dì fang|消息 xiāo xi|朋友 péng you|告诉 gào su|商量 shāng liang|先生 xiān sheng|认识 rèn shi|关系 guān xi|客气 kè qi|味道 wèi dao|衣服 yī fu|早上 zǎo shang|晚上 wǎn shang|肚子 dù zi|毯子 tǎn zi".split("|").map(s=>[s.slice(0,2),s.slice(3)]));
-const inDict=(zh,i,n)=>i+n<=zh.length&&DICT[zh.substr(i,n)];
-function words(zh,ov={}){
+const NEU=Object.fromEntries("谢谢 xiè xie|舒服 shū fu|麻烦 má fan|时候 shí hou|地方 dì fang|消息 xiāo xi|朋友 péng you|告诉 gào su|商量 shāng liang|先生 xiān sheng|认识 rèn shi|关系 guān xi|客气 kè qi|味道 wèi dao|衣服 yī fu|早上 zǎo shang|晚上 wǎn shang|肚子 dù zi|毯子 tǎn zi|东西 dōng xi|清楚 qīng chu|生意 shēng yi|漂亮 piào liang|打算 dǎ suan|收拾 shōu shi|知道 zhī dao|窗户 chuāng hu|钥匙 yào shi|名字 míng zi|明白 míng bai|喜欢 xǐ huan|困难 kùn nan|没收到 méi shōu dào|还没 hái méi".split("|").map(s=>[s.slice(0,s.indexOf(" ")),s.slice(s.indexOf(" ")+1)]));
+const inDict=(zh,i,n,biz)=>{const z=zh.substr(i,n);return i+n<=zh.length&&DICT[z]&&(biz||!BIZW.has(z))};
+function words(zh,ov={},biz){
   let py=[];try{py=pinyinPro.pinyin(zh,{type:"array"})}catch(e){}
   for(const k in NEU)for(let i=zh.indexOf(k);i>=0;i=zh.indexOf(k,i+1))NEU[k].split(" ").forEach((p,j)=>py[i+j]=p);
+  // 得 after a verb or adjective is the light de. As "must" it is written 得[děi] in the lesson files.
+  for(let i=1;i<zh.length;i++)if(zh[i]==="得"&&zh[i+1]!=="到"&&!"不值获取".includes(zh[i-1]))py[i]="de";
   for(let i=1;i<zh.length;i++)if(zh[i]==="儿"&&/[这那哪点]/.test(zh[i-1]))py[i]="r";   // 哪儿 is nǎr, one sound
   const out=[];let lead="";
   const push=(a,b)=>{const t=zh.slice(a,b),han=isHan(t[0]);out.push({t,han,head:lead,tail:"",syl:han?[...t].map((c,i)=>{const p=ov[a+i]||py[a+i]||"";return{p,t:toneOf(p)}}):[]});lead=""};
@@ -62,13 +75,13 @@ function words(zh,ov={}){
   for(let i=0;i<zh.length;){
     if(lat.test(zh[i])){let j=i+1;while(j<zh.length&&lat.test(zh[j]))j++;push(i,j);i=j;continue}
     if(!isHan(zh[i])){const p=out[out.length-1];if(/[“‘（《]/.test(zh[i])||!p)lead+=zh[i];else if(zh[i].trim())p.tail+=zh[i];i++;continue}
-    let j=0;for(let n=6;n>1&&!j;n--)if(inDict(zh,i,n))j=i+n;
+    let j=0;for(let n=6;n>1&&!j;n--)if(inDict(zh,i,n,biz))j=i+n;
     const nm=zh.slice(i).match(/^[零一二两三四五六七八九十百千万亿]{2,}/);if(!j&&nm){let s=nm[0];if(s.length>6)s=s.match(/^.+?[亿万]|^.+/)[0];j=i+s.length}
-    if(!j&&/[我你您他她这那]/.test(zh[i])&&zh[i+1]&&DICT[zh[i+1]])j=i+1;
-    if(!j){j=cut[i]||i+1;for(let k=i+1;k<j;k++){let hit=false;for(let n=6;n>1;n--)if(k+n>j&&inDict(zh,k,n))hit=true;if(hit){j=k;break}}}
+    if(!j&&/[我你您他她这那]/.test(zh[i])&&inDict(zh,i+1,1,biz))j=i+1;
+    if(!j){j=cut[i]||i+1;for(let k=i+1;k<j;k++){let hit=false;for(let n=6;n>1;n--)if(k+n>j&&inDict(zh,k,n,biz))hit=true;if(hit){j=k;break}}}
     push(i,j);i=j}
   return out}
-const wcache={},W=p=>wcache[p.zh]||(wcache[p.zh]=words(p.zh,p.ov));
+const wcache={},W=p=>{const b=BIZ.has(p.mod),k=(b?"b":"")+p.zh;return wcache[k]||(wcache[k]=words(p.zh,p.ov,b))};
 const pyHTML=w=>w.syl.map((s,i)=>`<s class="t${s.t}">${i&&/^[aāáǎàeēéěèoōóǒò]/.test(s.p)?"'":""}${s.p}</s>`).join("");
 const zHTML=(p,tap)=>`<span class="z" lang="zh-CN">${W(p).map((w,i)=>`<span class="wd"${tap&&w.han?` data-w="${i}" role="button" tabindex="0"`:""}><b>${esc(w.head+w.t+w.tail)}</b><i>${pyHTML(w)||"&nbsp;"}</i></span>`).join("")}</span>`;
 const pyText=p=>W(p).map(w=>w.syl.map(s=>s.p).join("")).join("");
@@ -138,27 +151,57 @@ function lanterns(n){if(!S.motion||$(".skyl"))return;const d=document.createElem
   $$("svg",d).forEach((e,i)=>{const w=34+(i*17)%30,x=(i+.5)/n*100+(i%3-1)*3;e.style.cssText=`width:${w}px;left:calc(${x}% - ${w/2}px)`;const s=i%2?1:-1;anim(e,[{transform:"translate(0,0) rotate(0)",opacity:0},{opacity:1,offset:.12},{transform:`translate(${s*18}px,-55vh) rotate(${s*5}deg)`,opacity:1,offset:.55},{transform:`translate(${-s*10}px,-118vh) rotate(${-s*4}deg)`,opacity:1}],{duration:3600+(i*617)%1500,delay:(i*263)%900,easing:"cubic-bezier(.35,.1,.55,.9)",fill:"both"})});setTimeout(()=>d.remove(),6100)}
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3000)}
 
-/* ───── the visit: one landscape from dawn to night. Each hill is the next stop's sky. ───── */
-const DAY=MTX.day.map(([id,sky,w],i)=>({id,sky,w,next:(MTX.day[i+1]||[0,"#1f1238"])[1]})),DB=Object.fromEntries(DAY.map(d=>[d.id,d]));
-const VB={cabin:"400 -10 360 310",changi:"380 20 420 270",airport:"360 10 440 290",transport:"400 70 400 230",banquet:"440 -10 340 300",everyday:"440 10 340 290",leaders:"430 60 370 240"};
-// Where the sun is at each stop: up behind the airport, high at midday, down by evening, then a moon.
-const ORB={airport:[37,52],changi:[17,7],transport:[36,18],hotel:[32,12],leaders:[26,9],meetings:[36,9],chinaaviation:[8,10],industry:[7,18],negotiation:[8,26],office:[37,42],everyday:[7,12]};
+/* ───── two sides, one app. Everyday is one visit from dawn to night, Business one year from spring to winter. Each hill is the next stop's sky.
+   Progress, goal, reviews, saved phrases and settings are shared. Which side shows is kept in "side". ───── */
+const SD={day:{name:"Everyday",head:"One visit",list:MTX.day,end:"#1f1238",first:"everyday",groups:MTX.talkGroups},biz:{name:"Business",head:"20 lessons",list:MTX.biz.day,end:"#0d3444",first:"meet",groups:MTX.biz.talkGroups}};
+const DB={};for(const k in SD)SD[k].stops=SD[k].list.map(([id,sky,w],i,l)=>DB[id]={id,sky,w,side:k,n:i+1,s:Math.floor(i/5),next:(l[i+1]||[0,SD[k].end])[1]});
+let SIDE=store.get("side","day");if(!SD[SIDE])SIDE="day";
+const inSide=mod=>DB[mod].side===SIDE,sideTalks=()=>MTX.talks.filter(t=>inSide(t.mod));
+function setSide(k){if(!SD[k]||k===SIDE)return;SIDE=k;P.tg=0;store.set("side",k);document.documentElement.dataset.side=k}
+/* ───── the path. Each lesson is a few steps: reminders, its topics, its conversation. One step at a time is marked "Next".
+   Nothing extra is saved for a topic: it counts as done once three in four of its phrases are known. ───── */
+const read=new Set(store.get("read",[]));   // lessons whose reminders have been opened
+const path=store.get("path",null)||{day:{at:known.size&&DB[store.get("last","")]?store.get("last",""):SD.day.first},biz:{at:SD.biz.first}};
+const savePath=()=>{store.set("path",path);store.set("read",[...read])};
+const topicDone=g=>kn(g.items)>=Math.ceil(g.items.length*.75);
+const steps=id=>{const m=BY[id];return[...(m.keys.length?[{id,k:"keys",t:"Remember these first",h:"#/keys/"+id,min:1,done:read.has(id)||kn(m.items)>0}]:[]),...m.groups.map((g,i)=>({id,k:"t",i,t:g.title,h:`#/t/${id}/${i}`,min:4,done:topicDone(g)})),...MTX.talks.filter(t=>t.mod===id).map(t=>({id,k:"talk",t:t.title,h:"#/talk/"+t.id,min:2,done:done.has(t.id)}))]};
+const lessonDone=id=>steps(id).every(s=>s.done);
+// The order of lessons: the route picked on the start page first, then the rest of that side.
+const order=k=>{const r=MTX.routes.find(r=>r.id===path[k].r),l=SD[k].stops.map(d=>d.id);return r?[...new Set([...r.order,...l])]:l};
+function nextFrom(id){const o=order(DB[id].side),i=o.indexOf(id);for(let j=0;j<o.length;j++){const s=steps(o[(i+j)%o.length]).find(s=>!s.done);if(s)return s}return null}
+const guide=(k=SIDE)=>nextFrom(path[k].at);
+const nameOf=id=>MTX.short[id]||BY[id].title;
+// Reviews that are due come first, once a day. Then the next step.
+const reviewFirst=()=>store.get("rday","")!==dkey()?Math.min(due().length,Math.max(5,S.goal)):0;
+// The bar under a page: turn the page on the left, move along on the right.
+const gbar=(label,href,act)=>`<div class="gbar"><div class="pnav"></div>${act?`<button class="btn main" data-a="${act}" data-k="${href}"><span>${label}</span></button>`:`<a class="btn main" href="${href}"><span>${label}</span></a>`}</div>`;
+const nextName=(s,from)=>"Next: "+esc(s.id===from||!from?s.t:nameOf(s.id));   // a new lesson goes by its own name
+const nextBar=(s,from)=>s?gbar(nextName(s,from),s.h):gbar("All finished","#/");
+const swt=(c="")=>`<div class="swt ${c}" role="group" aria-label="Which lessons to show">${Object.keys(SD).map(k=>`<button data-a="side" data-v="${k}" aria-pressed="${k===SIDE}">${SD[k].name}</button>`).join("")}</div>`;
+const VB={cabin:"400 -10 360 310",changi:"380 20 420 270",airport:"360 10 440 290",transport:"400 70 400 230",banquet:"440 -10 340 300",everyday:"440 10 340 290",leaders:"430 60 370 240",party:"440 -10 340 300",inout:"420 70 360 210",company:"400 70 380 210",goodbye:"400 70 400 230",opening:"430 40 360 230"};
+// Where the sun is: only where the picture leaves it room.
+const ORB={airport:[37,52],changi:[17,7],transport:[36,18],hotel:[32,12],leaders:[26,9],meetings:[36,9],chinaaviation:[8,10],industry:[7,18],negotiation:[8,26],office:[37,42],everyday:[7,12],habits:[30,16],tasks:[42,14],venue:[43,20],goodbye:[10,14]};
+const SEASON=[["春","Spring"],["夏","Summer"],["秋","Autumn"],["冬","Winter"]];
+// Petals in spring, leaves in autumn, snow in winter. Summer is clear.
+const DRIFT=["M0,-4C4,-4 5,2 0,5C-5,2 -4,-4 0,-4Z","","M-6,0Q0,-6 6,0Q0,6 -6,0Z","M0,-3A3,3 0 1 0 .1,-3Z"],DC=["#e0708f","","#fff3","#fff"];
+const drift=d=>{if(!DRIFT[d.s])return"";const c=d.s===2?(d.w?"#f0b45c":"#a83f2f"):DC[d.s];return`<svg class="drift s${d.s}" viewBox="0 0 200 100" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${[0,1,2,3,4,5,6].map(i=>`<g transform="translate(${88+(i*41+d.n*17)%108},${10+(i*29+d.n*13)%72})"><path class="mv-drift" style="--i:${i}" d="${DRIFT[d.s]}" fill="${c}"/></g>`).join("")}</svg>`};
 function ridge(seed,h){let a=0;for(const c of seed)a=(a*31+c.charCodeAt(0))>>>0;const r=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};
   const P=Array.from({length:5},(_,i)=>({x:40+i*88+r()*50,h:h*(.4+.6*r()),s:26+r()*46}));let d=`M0,${h}`;
   for(let x=0;x<=400;x+=5){let y=0;for(const p of P)y=Math.max(y,p.h*Math.exp(-Math.pow(Math.abs(x-p.x)/p.s,1.25)));d+=`L${x},${(h-3-y*.88-r()*1.1).toFixed(1)}`}return d+`L400,${h}Z`}
 function scenery(d,h,fill){
   let art=MTArt.scene(MTArt.pick(BY[d.id]));if(d.id!=="cabin")art=art.replace(/<circle[^>]*class="seal"[^>]*>/,"");
   art=art.replace(/viewBox="[^"]+"/,`viewBox="${VB[d.id]||"420 30 380 270"}"`).replace("xMidYMid slice","xMaxYMax slice");
-  const o=ORB[d.id];return`${o?`<span class="orb" style="right:${o[0]}%;top:${o[1]}%"></span>`:""}<span class="obj art">${art}</span><svg class="ridge" viewBox="0 0 400 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${ridge(d.id,h)}" fill="${fill||d.next}"/></svg>`}
+  const o=ORB[d.id];return`${o?`<span class="orb" style="right:${o[0]}%;top:${o[1]}%"></span>`:""}<span class="obj art">${art}</span>${d.side==="biz"?drift(d):""}<svg class="ridge" viewBox="0 0 400 ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${ridge(d.id,h)}" fill="${fill||d.next}"/></svg>`}
 const skyVars=d=>`--sky:${d.sky};--si:${d.w?"#ffffffd9":"#1d1526c9"};--sun:${d.w?"#ffd27a":"#c8372d"}`;
-const visit=()=>DAY.map(d=>{const m=BY[d.id],k=kn(m.items);return`<a class="stop ${d.w?"w":""}" href="#/m/${d.id}" style="${skyVars(d)}">${scenery(d,32)}<div class="tx"><div class="zt" lang="zh-CN">${m.zh}${k?`<span class="kn">${k}/${m.items.length}</span>`:""}</div><div class="en">${esc(MTX.short[m.id]||m.title)}</div></div></a>`}).join("");
-function plan(){const n=Math.max(5,S.goal-today()[0]),d=shuffle(due()).slice(0,n),last=BY[store.get("last","changi")]||M[0],src=[last,...M].find(m=>kn(m.items)<m.items.length)||last;
+const visit=()=>{const at=(guide()||{}).id;return SD[SIDE].stops.map(d=>{const m=BY[d.id],k=kn(m.items),fin=k&&lessonDone(d.id);return`<a class="stop ${d.w?"w":""} ${d.id===at?"here":""}" href="#/m/${d.id}" style="${skyVars(d)}">${scenery(d,32)}<div class="tx"><div class="zt" lang="zh-CN">${m.zh}${d.side==="biz"&&d.n%5===1?`<span class="sn">${SEASON[d.s][0]} ${SEASON[d.s][1]}</span>`:""}${fin?`<span class="kn fin" role="img" aria-label="Finished">${ic("ok",16)}</span>`:k?`<span class="kn">${k}/${m.items.length}</span>`:""}</div><div class="en">${d.side==="biz"?d.n+". ":""}${esc(MTX.short[m.id]||m.title)}</div></div></a>`}).join("")}
+// Everyday practice puts reviews first. Business keeps three in ten for new phrases, or a long review pile would never let it start.
+function plan(){const n=Math.max(5,S.goal-today()[0]),last=BY[(guide()||path[SIDE]).id||path[SIDE].at],src=[last,...SD[SIDE].stops.map(d=>BY[d.id])].find(m=>kn(m.items)<m.items.length)||last,left=src.items.some(p=>!known.has(p.id)),d=shuffle(due()).slice(0,n-(SIDE==="biz"&&left?Math.ceil(n*.3):0));
   const fresh=src.items.filter(p=>!known.has(p.id)&&!d.includes(p)).slice(0,n-d.length);return{d,fresh,src}}
-function todayHTML(){const t=today(),left=Math.max(0,S.goal-t[0]),{d,fresh,src}=plan(),n=d.length+fresh.length,wd=(new Date().getDay()+6)%7,st=streak();
-  return`<section class="today"><div class="top"><b>Mandarin Talk</b><a class="round plain" href="#/search" aria-label="Search">${ic("find")}</a>${gear}</div>
-  <div class="in"><h1>${left?`${left} more today`:"Done for today"}</h1><p>${d.length?`${d.length} to review, then ${fresh.length} new from ${esc(src.title)}.`:`${fresh.length} new from ${esc(src.title)}.`}${st?` ${inRow()}.`:""}</p>
+function todayHTML(){const t=today(),left=Math.max(0,S.goal-t[0]),rv=reviewFirst(),nx=guide(),wd=(new Date().getDay()+6)%7,st=streak(),what=nx?esc(nx.k==="keys"?nameOf(nx.id):nx.t):"";
+  return`<section class="today"><div class="top"><b class="notphone">Mandarin Talk</b>${swt("phoneonly")}<a class="round plain" href="#/search" aria-label="Search">${ic("find")}</a>${gear}</div>
+  <div class="in"><h1>${left?`${left} more today`:"Done for today"}</h1><p>${rv?`First, ${rv} phrase${rv>1?"s":""} to review${nx?`, then ${what}`:""}.`:nx?`Next: ${what}.`:"You have finished every lesson here."}${st?` ${inRow()}.`:""}</p>
   <div class="week" aria-label="This week">${["M","T","W","T","F","S","S"].map((l,i)=>{const r=days[dkey(wd-i)]||[0,0];return`<i class="${i>wd?"":r[1]?"ok":i===wd?"now":""}" style="--p:${Math.min(100,r[0]/S.goal*100)}%">${l}</i>`}).join("")}</div>
-  <div class="two"><a class="btn main" href="#/practise">${ic("play",18,1)} Start, about ${Math.max(2,Math.round(n*.4))} min</a><a class="btn" href="#/prep">Get ready</a></div></div></section>`}
+  <div class="two"><a class="btn main" href="${rv?"#/practise/due":nx?nx.h:"#/practise"}">${ic("play",18,1)} ${rv?"Review":known.size?"Continue":"Start"}, ${rv?Math.max(1,Math.round(rv*.4)):nx?nx.min:4} min</a><a class="btn" href="#/prep">Get ready</a></div></div></section>`}
 
 /* ───── pages ───── */
 const main=$("#main"),over=$("#over");
@@ -170,28 +213,31 @@ const item=(href,icon,title,sub,extra="")=>`<a href="${href}">${icon}<span class
 const chip=n=>`<span class="chipico">${ic(n)}</span>`,stepn=n=>`<span class="stepn">${n}</span>`;
 const talkRow=id=>{const t=TK[id];return item(`#/talk/${id}`,done.has(id)?`<span class="pie full" style="--p:100%">${ic("ok",18)}</span>`:chip("talk"),esc(t.title),esc(t.role))};
 // On a computer the visit is always on the left, so the home page has room for these.
-const deskHome=()=>`<div class="deskonly"><div class="sec"><h2>Try a conversation</h2></div><div class="rows">${MTX.talks.filter(t=>!done.has(t.id)).concat(MTX.talks).slice(0,4).map(t=>talkRow(t.id)).join("")}${item("#/talks",chip("talk"),"All conversations",`${MTX.talks.length} to choose from`)}</div></div>`;
+const deskHome=()=>`<div class="deskonly"><div class="sec"><h2>Try a conversation</h2></div><div class="rows">${sideTalks().filter(t=>!done.has(t.id)).concat(sideTalks()).slice(0,4).map(t=>talkRow(t.id)).join("")}${item("#/talks",chip("talk"),"All conversations",`${sideTalks().length} to choose from`)}</div></div>`;
 const plain=s=>s.replace(/([一-鿿])\[[^\]]*\]/g,"$1");
 const cardRow=(mod,[t,b],savedOnly)=>{const id=mod+"~"+hash(plain(t)+"|"+plain(b)),on=cards.has(id);if(savedOnly&&!on)return"";const z=(plain(t+" "+b).match(/[一-鿿]+/)||[""])[0];
   return`<div class="cd"><button class="g" data-a="sayraw" data-z="${z}"><b style="font-size:calc(19px*var(--fs))">${esc(plain(t))}</b><span>${esc(plain(b))}</span></button><button class="round" data-a="sayraw" data-z="${z}" aria-label="Listen">${ic("say")}</button><button class="round plain st" data-a="card" data-k="${id}" aria-pressed="${on}" aria-label="Save card">${ic("star",22,on)}</button></div>`};
 const P={
-  home(){return`<div class="page">${todayHTML()}<div class="seclabel v"><h2>One visit</h2><div class="pnav"></div></div><div class="visit pg" data-even="1">${visit()}</div>${deskHome()}</div>`},
-  m(id){const m=BY[id],d=DB[id];if(!m)return P.home();store.set("last",id);const tk=MTX.talks.filter(t=>t.mod===id);
-    return`<div class="page"><div class="mh ${d.w?"w":""}" style="${skyVars(d)}">${scenery(d,30,"var(--bg)")}<div class="mhtop"><a class="back" href="#/">${ic("back")} Home</a>${gear}</div><div class="zt" lang="zh-CN">${m.zh}</div><h1>${esc(m.title)}</h1><div>${kn(m.items)} of ${m.items.length} known</div></div>
-    <div class="trio"><a class="btn main" href="#/practise/${id}">${ic("play",17,1)} Practise</a><a class="btn" href="#/listen/${id}">${ic("ear",20)} Listen</a><a class="btn" href="#/speak/${id}">${ic("mic",20)} Speak</a></div>
-    <div class="rows pg">${m.keys.length?item(`#/keys/${id}`,chip("bulb"),"Remember these first",`${m.keys.length} ideas that make the rest easier`):""}
-    ${m.groups.map((g,i)=>`<a href="#/t/${id}/${i}">${pie(kn(g.items),g.items.length)}<span class="g"><b>${esc(g.title)}</b><span class="zz" lang="zh-CN">${g.zh}</span></span><span class="small">${kn(g.items)}/${g.items.length}</span>${ic("go",20)}</a>`).join("")}
-    ${tk.length?`<div class="sec"><h2>Conversations</h2></div>${tk.map(t=>talkRow(t.id)).join("")}`:""}</div></div>`},
-  t(id,i){const m=BY[id],g=m.groups[+i],nx=m.groups[+i+1],f=P.f||"all",it=g.items.filter(p=>f==="all"||!known.has(p.id));
+  home(){return`<div class="page">${todayHTML()}<div class="seclabel v"><h2>${SD[SIDE].head}</h2><div class="pnav"></div></div><div class="visit pg" data-even="1">${visit()}</div>${deskHome()}</div>`},
+  m(id){const m=BY[id],d=DB[id];if(!m)return P.home();const tk=MTX.talks.filter(t=>t.mod===id),st=steps(id),nx=guide(d.side),here=nx&&nx.id===id?nx.h:"",fin=lessonDone(id),tick=`<span class="pie full" style="--p:100%">${ic("ok",18)}</span>`;
+    return`<div class="page"><div class="mh ${d.w?"w":""}" style="${skyVars(d)}">${scenery(d,30,"var(--bg)")}<div class="mhtop"><a class="back" href="#/">${ic("back")} Home</a>${gear}</div><div class="zt" lang="zh-CN">${m.zh}</div><h1>${esc(m.title)}</h1><div>${d.side==="biz"?`Lesson ${d.n}, ${SEASON[d.s][1].toLowerCase()}. `:""}${st.filter(s=>s.done).length} of ${st.length} steps done</div></div>
+    <div class="trio"><a class="btn" href="#/practise/${id}">${ic("play",17,1)} Practise</a><a class="btn" href="#/listen/${id}">${ic("ear",20)} Listen</a><a class="btn" href="#/speak/${id}">${ic("mic",20)} Speak</a></div>
+    <div class="rows pg">${m.keys.length?item(`#/keys/${id}`,st[0].done?tick:chip("bulb"),"Remember these first",`${m.keys.length} ideas that make the rest easier`):""}
+    ${m.groups.map((g,i)=>`<a href="#/t/${id}/${i}">${topicDone(g)?tick:pie(kn(g.items),g.items.length)}<span class="g"><b>${esc(g.title)}</b><span class="zz" lang="zh-CN">${g.zh}</span></span><span class="small">${kn(g.items)}/${g.items.length}</span>${ic("go",20)}</a>`).join("")}
+    ${tk.length?`<div class="sec"><h2>Conversations</h2></div>${tk.map(t=>talkRow(t.id)).join("")}`:""}</div>${fin?nextBar(nextFrom(id),id):here?"":gbar("Follow the path from here",id,"from")}</div>`.replace(here?`href="${here}"`:"\0",`class="here" href="${here}"`)},
+  t(id,i){const m=BY[id],g=m.groups[+i],f=P.f||"all",it=g.items.filter(p=>f==="all"||!known.has(p.id));
     return`<div class="page">${top(esc(g.title),"#/m/"+id,`<a class="round plain" href="#/practise/${id}/${i}" aria-label="Practise this topic">${ic("play",20,1)}</a>`)}
     <div class="filters"><button class="pill" data-a="f" data-f="all" aria-pressed="${f==="all"}">All ${g.items.length}</button><button class="pill" data-a="f" data-f="new" aria-pressed="${f==="new"}">Learning ${g.items.length-kn(g.items)}</button>${pinyinBtn()}</div>
     <div class="pg">${it.map(p=>phrase(p,`#/t/${id}/${i}/${g.items.indexOf(p)}`)).join("")||`<p class="more">You know every phrase in this topic. Practise will bring them back before you forget.</p>`}
-    <div class="more">${nx?`<a class="btn wide" href="#/t/${id}/${+i+1}">Next: ${esc(nx.title)}</a>`:`<a class="btn main wide" href="#/practise/${id}">Practise this module</a>`}</div></div></div>`},
-  keys(id){return`<div class="page">${top("Remember these first","#/m/"+id)}<div class="rows pg">${BY[id].keys.map(k=>cardRow(id,k)).join("")}</div></div>`},
-  prep(){return`<div class="page"><div class="sec"><div class="hd"><h1>What's coming up?</h1>${gear}</div><p class="small" style="margin-top:6px">Pick one and get only the lines you need for it.</p></div>
-    <div class="rows pg">${MTX.packs.map(k=>`<a href="#/pack/${k.id}"><span class="chipico" style="background:${DB[k.mod].sky}"></span><span class="g"><b style="font-size:calc(18px*var(--fs))">${k.title}</b><span class="zz" lang="zh-CN">${k.zh}</span></span>${ic("go",20)}</a>`).join("")}
-    <div class="sec"><h2>Any time</h2></div>${item("#/numbers",chip("num"),"Big numbers","Type a figure, hear it in Chinese")}${item("#/talks",chip("talk"),"Conversations",`${MTX.talks.length} to try, about two minutes each`)}</div></div>`},
-  talks(){return`<div class="page">${top("Conversations","#/prep")}<p class="more small" style="padding-bottom:0">They speak, you choose the reply. ${done.size?`${done.size} of ${MTX.talks.length} done.`:"Each takes about two minutes."}</p><div class="filters phoneonly">${MTX.talkGroups.map(([g],i)=>`<button class="pill" data-a="tg" data-n="${i}" aria-pressed="${i===(P.tg||0)}">${g}</button>`).join("")}</div>${MTX.talkGroups.map(([g,ids],i)=>`<div class="tgp ${i===(P.tg||0)?"on":""}"><div class="sec"><h2>${g}</h2></div><div class="rows pg">${ids.map(talkRow).join("")}</div></div>`).join("")}</div>`},
+</div>${topicDone(g)?nextBar(nextFrom(id),id):gbar(kn(g.items)?`Practise ${Math.min(10,g.items.length-kn(g.items))} more`:`Practise ${g.items.length>10?"the first 10":"these "+g.items.length}`,`#/practise/${id}/${i}`)}</div>`},
+  keys(id){read.add(id);savePath();return`<div class="page">${top("Remember these first","#/m/"+id)}<div class="rows pg">${BY[id].keys.map(k=>cardRow(id,k)).join("")}</div>${nextBar(nextFrom(id),id)}</div>`},
+  start(){return`<div class="page"><div class="sec"><div class="hd"><h1>Where will you use Chinese first?</h1>${gear}</div><p class="small" style="margin-top:6px">Pick one and follow the steps marked Next. You can change this any time.</p></div>
+    <div class="rows">${MTX.routes.map(r=>`<button class="r ${path[r.side].r===r.id&&SIDE===r.side?"on":""}" data-a="route" data-k="${r.id}"><span class="chipico" style="background:${DB[r.order[0]].sky}"></span><span class="g"><b style="font-size:calc(18px*var(--fs))">${r.title}</b><span class="small">${r.sub}</span></span>${ic("go",20)}</button>`).join("")}</div>
+    <div class="sec"><h2>How a lesson goes</h2><ol class="how">${["Read a few reminders.","Learn a topic, about ten phrases at a time.","Use them in a conversation.","Next day, a short review brings them back."].map((x,i)=>`<li>${stepn(i+1)}<span>${x}</span></li>`).join("")}</ol></div><div class="more"><a class="btn wide" href="#/">Just let me look around</a></div></div>`},
+  prep(){return`<div class="page"><div class="sec"><div class="hd"><h1>What's coming up?</h1>${gear}</div><p class="small notphone" style="margin-top:6px">Pick one and get only the lines you need for it.</p>${swt("phoneonly")}</div>
+    <div class="rows pg">${MTX.packs.filter(k=>inSide(k.mod)).map(k=>`<a href="#/pack/${k.id}"><span class="chipico" style="background:${DB[k.mod].sky}"></span><span class="g"><b style="font-size:calc(18px*var(--fs))">${k.title}</b><span class="zz" lang="zh-CN">${k.zh}</span></span>${ic("go",20)}</a>`).join("")}
+    <div class="sec"><h2>Any time</h2></div>${item("#/numbers",chip("num"),"Big numbers","Type a figure, hear it in Chinese")}${item("#/talks",chip("talk"),"Conversations",`${sideTalks().length} to try, about two minutes each`)}</div></div>`},
+  talks(){const G=SD[SIDE].groups,all=sideTalks(),dn=all.filter(t=>done.has(t.id)).length;return`<div class="page">${top("Conversations","#/prep")}<div class="pad phoneonly">${swt()}</div><p class="more small notphone" style="padding-bottom:0">They speak, you choose the reply. ${dn?`${dn} of ${all.length} done.`:"Each takes about two minutes."}</p><div class="filters phoneonly">${G.map(([g],i)=>`<button class="pill" data-a="tg" data-n="${i}" aria-pressed="${i===(P.tg||0)}">${g}</button>`).join("")}</div>${G.map(([g,ids],i)=>`<div class="tgp ${i===(P.tg||0)?"on":""}"><div class="sec"><h2>${g}</h2></div><div class="rows pg">${ids.map(talkRow).join("")}</div></div>`).join("")}</div>`},
   pack(id){const k=MTX.packs.find(x=>x.id===id),n=P.mins||10,it=packItems(k,n),m=BY[k.mod],st=[];
     if(n===20&&m.keys.length)st.push([`#/keys/${k.mod}`,`Read ${m.keys.length} reminders`,"Starting with "+esc(plain(m.keys[0][0]))]);
     st.push([`#/listen/pack-${id}`,`Hear the ${it.length} lines`,"Hands free, with a gap to repeat"],[`#/practise/pack-${id}`,"Practise them","Listen, build and recall"]);
@@ -210,6 +256,7 @@ const P={
     <div class="sec"><h2>Coming back for review</h2><div class="bars">${up.map((n,j)=>`<div>${n||""}<i style="height:${n/mx*72}%"></i>${j?dn[(td+j)%7]:"Now"}</div>`).join("")}</div></div>
     ${sl.length?`<div class="notphone"><div class="sec"><h2>These keep slipping</h2></div>${sl.map(p=>phrase(p,`#/me/${p.id}`)).join("")}<div class="more"><a class="btn wide" href="#/practise/slips">Practise just these</a></div></div>`:""}
     <div class="sec"><h2>Daily goal</h2><div class="filters" style="padding:12px 0">${[5,10,20].map(g=>`<button class="pill" data-a="goal" data-n="${g}" aria-pressed="${S.goal===g}">${g} phrases</button>`).join("")}</div></div>
+    <div class="rows">${item("#/start",chip("home"),"Your path",guide()?`${esc(nameOf(guide().id))}, ${steps(guide().id).filter(s=>s.done).length} of ${steps(guide().id).length} steps done`:"Every lesson finished")}</div>
     <div class="rows phoneonly">${sl.length?item("#/practise/slips",chip("play"),`${sl.length} phrase${sl.length>1?"s":""} keep${sl.length>1?"":"s"} slipping`,"Practise just these"):""}<button class="r" data-a="move" aria-expanded="${!!P.move}">${chip("me")}<span class="g"><b>Move to another phone</b><span class="small">Take your progress with you</span></span>${ic("go",20)}</button></div>
     <div class="sec movebox ${P.move?"on":""}"><h2>Move to another phone</h2><p class="small" style="margin:6px 0 12px">Copy your progress here, paste it on the other phone.</p><textarea id="code" rows="2" placeholder="Paste a progress code here" aria-label="Progress code"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0"><button class="btn main" data-a="export">Copy my progress</button><button class="btn" data-a="import">Use this code</button></div></div></div>`},
   search(){const q=P.q||"";return`<div class="page"><div class="bartop"><a class="round plain" href="#/" aria-label="Back">${ic("back",24)}</a><input type="search" id="q" value="${esc(q)}" placeholder="English, 中文, pinyin or a number" aria-label="Search" style="margin:6px 2px 6px 0">${gear}</div><div id="hits">${hits(q)}</div></div>`}
@@ -217,7 +264,7 @@ const P={
 function packItems(k,n){const want={5:6,10:12,20:20}[n],per=Math.ceil(want/k.from.length);return k.from.flatMap(([m,g])=>BY[m].groups[g].items.slice().sort((a,b)=>"EMH".indexOf(a.lvl)-"EMH".indexOf(b.lvl)).slice(0,per)).slice(0,want)}
 let idx=null;
 function hits(q){q=q.trim();
-  if(!q)return`<div class="sec"><h2>Often needed</h2></div><div class="filters">${["delayed","receipt","WeChat","allergic","seat","thank you","airline","toast"].map(x=>`<button class="pill" data-a="try" data-q="${x}">${x}</button>`).join("")}</div>`;
+  if(!q)return`<div class="sec"><h2>Often needed</h2></div><div class="filters">${(SIDE==="biz"?["discount","contract","receipt","sorry","deliver","percent","visa","cheers"]:["delayed","receipt","WeChat","allergic","seat","thank you","airline","toast"]).map(x=>`<button class="pill" data-a="try" data-q="${x}">${x}</button>`).join("")}</div>`;
   const n=q.replace(/[,\s]/g,"");if(/^\d{1,12}$/.test(n))return`<div class="more" style="display:grid;gap:16px">${numHTML(+n)}</div>`;
   if(!idx)idx=ALL().map(p=>[p,(p.en+" "+p.note).toLowerCase(),p.zh,strip(pyText(p))]);const l=q.toLowerCase(),s=strip(q).replace(/\s/g,"");
   const h=idx.filter(([,e,z,y])=>e.includes(l)||z.includes(q)||(s.length>1&&y.includes(s))).sort((a,b)=>b[0].en.toLowerCase().includes(l)-a[0].en.toLowerCase().includes(l)).map(x=>x[0]);
@@ -236,19 +283,23 @@ function word(i){const w=W(cur)[i];$$(".sheet .wd").forEach(e=>e.classList.toggl
 function show(p){const n=[...p.zh].length,side=innerWidth>innerHeight,w=(side?innerWidth:innerHeight)-110,h=(side?innerHeight:innerWidth)-120;let px=20;for(let s=20;s<=150;s++){const per=Math.floor(w/s);if(per<1||Math.ceil(n/per)*s*1.25>h)break;px=s}
   const d=document.createElement("div");d.className="show";d.id="show";d.innerHTML=`<div class="rot"${side?' style="transform:none;width:100vw;height:100vh"':""}><b lang="zh-CN" style="--big:${px}px">${esc(p.zh)}</b><p>${esc(p.en)}</p></div><button class="round x" data-a="unshow" aria-label="Close">${ic("x")}</button><button class="round p" data-a="psay" aria-label="Listen">${ic("say")}</button>`;document.body.appendChild(d);anim(d,[{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"none"}],{duration:240})}
 
+// After a round or a conversation: what was finished, and one button that moves along.
+const finished=(id,was)=>!was&&lessonDone(id)?`<p class="fine">${ic("ok",20)} You finished ${esc(nameOf(id))}.</p>`:"";
+const onward=(first,s,label,from)=>`<div class="onward">${first}${s?`<a class="btn main" href="${s.h}"><span>${label||nextName(s,from)}</span></a>`:""}</div>`;
 /* ───── practice: hear it, build it, recall it ───── */
 let R=null;
-function source(a,b){if(!a){const{d,fresh}=plan();return d.concat(fresh)}if(a==="saved")return ALL().filter(p=>favs.has(p.id));if(a==="slips")return ALL().filter(p=>slips[p.id]);if(a.startsWith("pack-"))return packItems(MTX.packs.find(k=>k.id===a.slice(5)),P.mins||10);
+function source(a,b){if(!a){const{d,fresh}=plan();return d.concat(fresh)}if(a==="due")return shuffle(due()).slice(0,Math.max(5,S.goal));if(a==="saved")return ALL().filter(p=>favs.has(p.id));if(a==="slips")return ALL().filter(p=>slips[p.id]);if(a.startsWith("pack-"))return packItems(MTX.packs.find(k=>k.id===a.slice(5)),P.mins||10);
   const m=BY[a];if(!m)return ALL().filter(p=>p.id===a);const it=b!=null?m.groups[+b].items:m.items,nw=it.filter(p=>!known.has(p.id));return(nw.length?nw:it).slice(0,10)}
 function kind(p,i){const n=W(p).length;return i%3===1&&n>=3&&n<=8?"build":i%3===0?"hear":"recall"}
-const backOf=(a,b)=>!a?"#/":a==="saved"?"#/saved":a==="slips"?"#/me":a.startsWith("pack-")?"#/pack/"+a.slice(5):BY[a]?(b!=null?`#/t/${a}/${b}`:"#/m/"+a):"#/";
-function practise(a,b){const it=source(a,b);if(!it.length){location.hash=backOf(a,b);return}R={q:it.map((p,i)=>({p,k:kind(p,i)})),i:0,n:it.length,right:0,log:[],back:backOf(a,b)};drawQ()}
+const backOf=(a,b)=>!a||a==="due"?"#/":a==="saved"?"#/saved":a==="slips"?"#/me":a.startsWith("pack-")?"#/pack/"+a.slice(5):BY[a]?(b!=null?`#/t/${a}/${b}`:"#/m/"+a):"#/";
+function practise(a,b){const it=source(a,b);if(!it.length){location.hash=backOf(a,b);return}R={q:it.map((p,i)=>({p,k:kind(p,i)})),i:0,n:it.length,right:0,log:[],back:backOf(a,b),a,b,was:BY[a]&&lessonDone(a)};drawQ()}
 let was=0,runs=null;   // where the progress bar stood, so it grows instead of jumping
 const frame=(pct,body,foot="",cls="")=>{const first=runs!==R;if(first){runs=R;was=0}document.body.classList.add("busy");over.innerHTML=`<div class="run"><header><a class="round plain" href="${R.back}" aria-label="Close">${ic("x")}</a><div class="prog"><i style="width:${pct}%"></i></div>${gear}</header><main>${body}</main><footer class="${cls}"><div>${foot}</div></footer></div>`;if(first)slide($(".run"),"0","28px",{duration:170});if(pct!==was)anim($(".prog i"),[{width:was+"%"},{width:pct+"%"}],{duration:420});was=pct};
 const rise=()=>anim($(".run footer"),[{transform:"translateY(45%)",opacity:.3},{transform:"none",opacity:1}],{duration:260});
-function drawQ(){const Q=R.q[R.i];askQ(Q,R.i/R.q.length*100);enter();if(!Q&&R.right===R.n)lanterns(5)}
+function drawQ(){const Q=R.q[R.i];askQ(Q,R.i/R.q.length*100);enter();if(!Q&&(R.fin||R.right===R.n))lanterns(R.fin?9:5)}
 function askQ(Q,pct){
-  if(!Q)return frame(100,`<h1>${R.right} of ${R.n} right first time</h1><div class="rows" style="margin:0 -20px">${R.log.map(([p,d])=>`<a><span class="g"><span lang="zh-CN" style="font-size:calc(20px*var(--fs))">${p.zh}</span><br><span class="small">${esc(p.en)}</span></span><span class="small" style="font-weight:600;text-align:right">${d?`Back in ${d} day${d>1?"s":""}`:"Again today"}</span></a>`).join("")}</div>`,`<a class="btn main wide" href="${R.back}">Finish</a>`);
+  if(!Q){const mod=BY[R.a],g=mod&&R.b!=null&&mod.groups[+R.b],more=g&&!topicDone(g);if(!R.a||R.a==="due")store.set("rday",dkey());const s=more?{h:`#/practise/${R.a}/${R.b}`}:mod?nextFrom(R.a):!R.a||R.a==="due"?guide():null,fm=mod?finished(R.a,R.was):"";R.fin=!!fm;
+    return frame(100,`<h1>${R.right} of ${R.n} right first time</h1>${fm}<div class="rows" style="margin:0 -20px">${R.log.map(([p,d])=>`<a><span class="g"><span lang="zh-CN" style="font-size:calc(20px*var(--fs))">${p.zh}</span><br><span class="small">${esc(p.en)}</span></span><span class="small" style="font-weight:600;text-align:right">${d?`Back in ${d} day${d>1?"s":""}`:"Again today"}</span></a>`).join("")}</div>`,s?onward(`<a class="btn" href="${R.back}">Stop here</a>`,s,more?`Practise ${Math.min(10,g.items.length-kn(g.items))} more`:"",R.a==="due"?"":R.a):`<a class="btn main wide" href="${R.back}">Finish</a>`)}
   const p=Q.p;
   if(Q.k==="hear"){const pool=shuffle((BY[p.mod]||{items:ALL()}).items.filter(x=>x.id!==p.id&&Math.abs(x.en.length-p.en.length)<22)).slice(0,2);Q.o=shuffle([p,...pool]);
     frame(pct,`<h2>What did you hear?</h2><button class="bigplay" data-a="qsay" aria-label="Play">${ic("say",52)}</button><div class="opts">${Q.o.map((o,i)=>`<button class="opt" data-a="pick" data-i="${i}">${esc(o.en)}</button>`).join("")}</div>`,`<button class="btn wide" data-a="qslow">${ic("slow")} Play it slower</button>`);auto(p.zh)}
@@ -304,11 +355,12 @@ function sample(){const a=tones(K.it[K.i]),o=[];let r=11;const j2=a.length>1?1:0
 
 /* ───── conversations ───── */
 let T=null;
-function talk(id){const t=MTX.talks.find(x=>x.id===id);if(!t){location.hash="#/talks";return}R={back:/^#\/(prep|pack|m|talks)/.test(prev)?prev:"#/prep"};T={t,i:0,log:[],good:0};askT()}
-const zp=z=>zHTML({zh:z,ov:OV[z]||{}});
+function talk(id){const t=MTX.talks.find(x=>x.id===id);if(!t){location.hash="#/talks";return}R={back:/^#\/($|prep|pack|m|talks)/.test(prev)?prev:"#/m/"+t.mod};T={t,i:0,log:[],good:0,was:lessonDone(t.mod)};askT()}
+const zp=z=>zHTML({zh:z,ov:OV[z]||{},mod:T?T.t.mod:""});
 function drawT(foot,cls){frame(T.i/T.t.lines.length*100,`<h2>${esc(T.t.role)}</h2>${T.log.map(l=>`<div class="bub ${l.me?"me":"them"}"><div class="rowx"><div style="flex:1">${zp(l.z)}<p>${esc(l.e)}</p></div><button class="round" data-a="sayraw" data-z="${l.z}" aria-label="Listen" style="background:var(--bg)">${ic("say",20)}</button></div></div>`).join("")}`,foot,cls);const m=$(".run main");m.scrollTop=m.scrollHeight;
   $$(".bub",m).slice(T.seen||0).forEach(e=>{const me=e.classList.contains("me");anim(e,[{transform:`translate(${me?24:-24}px,10px) scale(.92)`,opacity:0},{transform:"none",opacity:1}],{duration:320})});if(cls)rise();else if(T.log.length>(T.seen||0))$$(".run .opt").forEach((e,i)=>slide(e,"0","18px",{delay:140+i*60}));T.seen=T.log.length;if(cls==="bad")shake($(".run footer h3"))}
-function askT(){const l=T.t.lines[T.i];if(!l)done.add(T.t.id),store.set("done",[...done]);if(!l)return drawT(`<h3>${T.good} of ${T.t.lines.length} replies right first time</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-a="again">Again</button><a class="btn main" href="${R.back}">Finish</a></div>`);
+function askT(){const l=T.t.lines[T.i];if(!l){done.add(T.t.id);store.set("done",[...done]);const fm=finished(T.t.mod,T.was),s=/^#\/($|m)/.test(R.back)&&nextFrom(T.t.mod);if(fm)lanterns(9);
+    return drawT(`<h3>${T.good} of ${T.t.lines.length} replies right first time</h3>${fm}${s?onward(`<button class="btn" data-a="again">Again</button>`,s,"",T.t.mod):`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-a="again">Again</button><a class="btn main" href="${R.back}">Finish</a></div>`}`)}
   T.log.push({z:l.t[0],e:l.t[1]});T.o=shuffle(l.a);T.miss=0;choices();auto(l.t[0])}
 function choices(){drawT(`<div class="opts">${T.o.map((o,i)=>`<button class="opt" data-a="reply" data-i="${i}">${zp(o[0])}<small>${esc(o[1])}</small></button>`).join("")}</div>`)}
 function reply(i){const l=T.t.lines[T.i],o=T.o[i];if(o===l.a[0]){if(!T.miss)T.good++;T.log.push({z:o[0],e:o[1],me:1});auto(o[0]);T.i++;drawT(`<h3>Good reply</h3><p>${esc(o[2])}</p><button class="btn main wide" data-a="tnext">Next</button>`,"good")}
@@ -342,12 +394,13 @@ function prefsBody(){const sw=(k,l,s=l)=>`<button class="line2 half" role="switc
 /* ───── help: opens inside Settings, so it never ends a practice round ───── */
 const tone=(n,z,p,t)=>`<li><b lang="zh-CN">${z}</b> <s class="t${n}" style="font-weight:700">${p}</s> ${t}</li>`;
 const HELP=[
-  ["Where do I start?","Tap <b>Start</b> on Home. It brings back phrases that are due, then adds a few new ones.<br>Or tap a hill to open that place and pick a topic."],
+  ["Where do I start?","Tap the yellow button on Home. It reviews what is due, then opens your next step. That step is marked <b>Next</b> on every page.<br>To jump ahead, open any hill and tap <b>Follow the path from here</b>.<br><button class=\"btn\" data-a=\"start\" style=\"margin-top:12px\">Choose where to start</button>"],
+  ["Everyday or Business?","The switch at the top changes which lessons, events and conversations you see. New phrases come from the side you are on.<br>Your goal, reviews, points and saved phrases are shared, so you only have one daily practice."],
   ["What does the tick do?","Tick a phrase when you know it. It comes back after 1, 3, 7, 14, 30, then 60 days, just before you would forget it.<br>Get it wrong in practice and it comes back the same day."],
   ["Pinyin and tone colours","Pinyin is the spelling under the Chinese. The colour shows how your voice moves:<ul>"+tone(1,"妈","mā","high and flat")+tone(2,"麻","má","rising, like asking “huh?”")+tone(3,"马","mǎ","dips low")+tone(4,"骂","mà","falls sharply")+tone(5,"吗","ma","short and light")+"</ul>"],
   ["Practise, Listen and Speak","<b>Practise</b> asks you to hear, build and recall phrases.<br><b>Listen</b> is hands free. It leaves a gap for you to repeat, and the ring shows how long you have.<br><b>Speak</b> draws the tune of a phrase. Record yourself and your line appears over it. It is a guide, not a mark."],
   ["Get ready","Pick what is coming up, such as a dinner or a meeting, then how long you have. Fewer minutes gives you fewer lines. More time adds conversations and reminders."],
-  ["A phrase, up close","Tap any phrase to open it. Tap a word for its meaning, play it slowly, or tap <b>Show</b> to fill the screen for a driver or waiter."],
+  ["A phrase, up close","Tap any phrase to open it. Tap a word for its meaning, play it slowly, or tap <b>Show</b> to fill the screen for someone to read."],
   ["Saved and your own phrases","Tap <b>Save</b> on any phrase to keep it in Saved. You can add your own there too. Type the Chinese and the pinyin fills in."],
   ["Goal, points and levels","Your daily goal is set in <b>Me</b>. You get 10 points for each phrase you know and 2 for each review. Points move you up a level."],
   ["No sound?","Check the volume, then try the other <b>Voice</b> in Settings.<br><b>Online</b> needs internet. <b>This device</b> works without it, but an iPhone mutes it when the phone is on silent."],
@@ -364,17 +417,17 @@ function setshut(){tipHide();hintSoon();away(prefs);prefs.innerHTML="";ask="";if
 const night=matchMedia("(prefers-color-scheme:dark)");if(night.addEventListener)night.addEventListener("change",()=>apply());
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=drawPrefs;
 const tint=()=>{const t=$("#tc");if(t)t.content=getComputedStyle(document.body).backgroundColor};
-function apply(){const r=document.documentElement,b=document.body.classList;r.dataset.theme=S.theme==="auto"?(night.matches?"dark":"light"):S.theme;S.fs=FS[fsAt()];r.style.setProperty("--fs",S.fs);b.toggle("nopy",!S.pinyin);b.toggle("notone",!S.tones);b.toggle("bigtext",S.fs>1.1);r.dataset.motion=S.motion?"on":"off";
+function apply(){const r=document.documentElement,b=document.body.classList;r.dataset.theme=S.theme==="auto"?(night.matches?"dark":"light"):S.theme;S.fs=FS[fsAt()];r.style.setProperty("--fs",S.fs);b.toggle("nopy",!S.pinyin);b.toggle("notone",!S.tones);b.toggle("bigtext",S.fs>1.1);r.dataset.motion=S.motion?"on":"off";r.dataset.side=SIDE;
   $$('[data-a="py"]').forEach(x=>x.setAttribute("aria-pressed",S.pinyin));drawPrefs();tint();if(main.innerHTML)fit();watch()}
 
 /* ───── where we are ───── */
 let prev="#/",now="";
 const TABS=[["#/","home","Home"],["#/prep","bag","Get ready"],["#/practise","play","Practise"],["#/saved","star","Saved"],["#/me","me","Me"]];
 let side="",tab="";
-function draw(){const v=`<div class="visit">${visit()}</div>`;if(v!==side)$("#aside").innerHTML=side=v;const pg=now.split("/")[1]||"",on={"":"#/",m:"#/",t:"#/",keys:"#/",prep:"#/prep",talks:"#/prep",pack:"#/prep",saved:"#/saved",me:"#/me"}[pg];
+function draw(){const v=`${swt()}<div class="visit">${visit()}</div>`;if(v!==side){$("#aside").innerHTML=side=v;const e=$("#aside .here"),s=$("#aside"),h=e?e.getAttribute("href"):"";if(h&&h!==hillAt&&e.offsetHeight)s.scrollTop+=e.getBoundingClientRect().top-s.getBoundingClientRect().top-160;hillAt=h}const pg=now.split("/")[1]||"",on={"":"#/",m:"#/",t:"#/",keys:"#/",prep:"#/prep",talks:"#/prep",pack:"#/prep",saved:"#/saved",me:"#/me"}[pg];
   $("#bar").innerHTML=`<div>${TABS.map(([h,i,l])=>`<a class="${i==="play"?"go":""}" href="${h}" ${h===on?'aria-current="page"':""}>${ic(i,24,i==="play")}${l}</a>`).join("")}</div><button class="gearbar" data-a="settings" aria-label="Settings">${ic("set",22)}Settings</button>`;if(tab&&tab!==on)anim($("#bar a[aria-current] svg"),[{transform:"scale(.78)"},{transform:"scale(1)"}],{duration:260});tab=on||tab}
 // On a phone a long list becomes pages you turn sideways, each as tall as the space left, so there is little to scroll.
-const pageAt={};
+const pageAt={},markAt={};let hillAt="";
 const listOf=()=>[...main.querySelectorAll(".pg")].find(g=>g.offsetHeight);
 function fit(){
   const phone=innerWidth<900,bar=$("#bar").offsetHeight,page=main.querySelector(".page");if(!page)return;
@@ -392,10 +445,11 @@ function fit(){
   if(!nav){nav=document.createElement("div");nav.className="pnav made";g.after(nav)}
   g.replaceChildren(...sets.map(s=>{const d=document.createElement("div");d.className="leaf";d.append(...s);return d}));
   g.classList.add("paged");g.style.height=room+"px";
-  const key=[main._k,P.f,P.mins,P.pv,P.tg,P.q].join("|"),n=sets.length;let at=-1;
+  const key=[SIDE,main._k,P.f,P.mins,P.pv,P.tg,P.q].join("|"),n=sets.length;let at=-1;
   const show=()=>{const i=Math.max(0,Math.min(n-1,Math.round(g.scrollLeft/g.clientWidth)));if(i===at)return;at=pageAt[key]=i;
     nav.innerHTML=`<button class="round plain" data-a="turn" data-n="-1" aria-label="Page before" ${i?"":"disabled"}>${ic("back",22)}</button><span>${i+1} of ${n}</span><button class="round plain" data-a="turn" data-n="1" aria-label="Next page" ${i<n-1?"":"disabled"}>${ic("go",22)}</button>`};
-  g.scrollLeft=(pageAt[key]||0)*g.clientWidth;show();g.onscroll=show;watch()}
+  const mk=g.querySelector(".here"),mh=mk?mk.getAttribute("href"):"",lf=mk?sets.findIndex(s=>s.includes(mk)):0;if(!(key in pageAt)||mh&&markAt[key]!==mh)pageAt[key]=Math.max(0,lf);markAt[key]=mh;
+  g.scrollLeft=pageAt[key]*g.clientWidth;show();g.onscroll=show;watch()}
 // Moves the page itself: a browser skips its own smooth scrolling when the phone or computer is set to reduce motion.
 let tw=0,aim=null;
 function turn(n){const g=listOf();if(!g)return;const w=g.clientWidth,last=g.children.length-1,at=aim&&aim.g===g?aim.i:Math.round(g.scrollLeft/w),i=Math.max(0,Math.min(last,at+n)),from=g.scrollLeft,to=i*w,me=++tw;
@@ -403,12 +457,14 @@ function turn(n){const g=listOf();if(!g)return;const w=g.clientWidth,last=g.chil
   const end=()=>{g.style.scrollSnapType="";aim=null;g.ontouchstart=null};g.ontouchstart=()=>{if(me===tw){tw++;end()}};
   requestAnimationFrame(function step(t){if(me!==tw)return;t0=t0||t;const k=Math.min(1,(t-t0)/340);g.scrollLeft=from+(to-from)*(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step);else end()})}
 // Which way a page comes in: deeper from the right, back from the left, tabs by their order.
-const depth=h=>{const s=h.split("/");return{"":0,m:1,keys:2,t:2,pack:1,talks:1,search:1}[s[1]]||0},tabAt=h=>TABS.findIndex(t=>t[0]===h);
+const depth=h=>{const s=h.split("/");return{"":0,m:1,keys:2,t:2,pack:1,talks:1,search:1,start:1}[s[1]]||0},tabAt=h=>TABS.findIndex(t=>t[0]===h);
 function arrive(from,to){const a=depth(from),b=depth(to),d=a!==b?b-a:(tabAt(to)-tabAt(from)||1);slide($(".page",main),d>0?"30px":"-30px","0",{duration:260})}
 const RUN={practise,talk,listen,speak:speakRun,numbers};
 function route(){tipHide();hintSoon();hush();L=null;T=null;if(K&&K.r){try{K.r.stop()}catch(e){}}K=null;cur=null;const sh=$("#show");if(sh)sh.remove();const h=location.hash||"#/";
   const from=now,opened=!main._k;if(h!==now){if(!RUN[now.split("/")[1]])prev=now||"#/";now=h}
   const[,pg,a,b,c]=h.split("/");
+  // Opening something from the other side brings its landscape and colours along.
+  const md=pg==="talk"?(TK[a]||{}).mod:BY[a]?a:pg==="pack"||/^pack-/.test(a||"")?(MTX.packs.find(k=>k.id===a.replace(/^pack-/,""))||{}).mod:"";if(DB[md])setSide(DB[md].side);
   if(RUN[pg]){if(!main.innerHTML){main.innerHTML=P.home();draw()}RUN[pg](a,b);return}
   const wide=innerWidth>=900,key=[pg,a,pg==="t"?b:""].join(),keep=main._k===key||["saved","me","pack","search"].includes(pg)&&String(main._k).split(",")[0]===pg?(wide?main.scrollTop:scrollY):0;
   over.innerHTML="";document.body.classList.remove("busy");const fresh=main._k!==key;main.classList.toggle("in",fresh);main.classList.toggle("dawn",opened);clearTimeout(route.t);route.t=setTimeout(()=>main.classList.remove("in","dawn"),1700);main.innerHTML=(typeof P[pg]==="function"?P[pg]:P.home)(a,b,c);main._k=key;draw();fit();watch();if(fresh&&!opened&&!RUN[from.split("/")[1]])arrive(from,h);if(wide)main.scrollTop=keep;else scrollTo(0,keep);
@@ -423,11 +479,16 @@ const A={
   card(b){const k=b.dataset.k,on=!cards.has(k);on?cards.add(k):cards.delete(k);save();b.setAttribute("aria-pressed",on);b.innerHTML=ic("star",22,on);if(on)pop(b.firstChild,{duration:360});toast(on?"Card saved.":"Card removed from Saved.")},
   know(b,p){if(known.has(p.id)){known.delete(p.id);delete SRS[p.id];save()}else got(p);mark(b,known.has(p.id));if(known.has(p.id))anim(b,[{transform:"scale(.7)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:300,easing:"ease-out"})},
   py(){S.pinyin=!S.pinyin;save();apply()},f(b){P.f=b.dataset.f;route()},mins(b){P.mins=+b.dataset.n;route()},pv(b){P.pv=b.dataset.v;route()},tg(b){P.tg=+b.dataset.n;route()},add(){P.add=!P.add;route();if(P.add)$("#aEn").focus()},move(){P.move=!P.move;route()},turn(b){turn(+b.dataset.n)},
+  side(b){const k=b.dataset.v,at=now.split("/")[1]||"",wideOne=!!b.closest(".aside");if(k===SIDE)return;setSide(k);main._k="";const to={m:"#/",t:"#/",keys:"#/",start:"#/",pack:"#/prep"}[at];
+    const sd=$("#aside");sd.classList.add("dawn");setTimeout(()=>sd.classList.remove("dawn"),1700);if(to)location.hash=to;else route();tint();const n=$(`${wideOne?".aside":"#main"} [data-a=side][data-v=${k}]`);if(n)n.focus({preventScroll:true})},
+  from(b){const id=b.dataset.k;path[DB[id].side].at=id;savePath();route();toast("Your next step is here now.")},
+  route(b){const r=MTX.routes.find(r=>r.id===b.dataset.k);path[r.side]={r:r.id,at:r.order[0]};savePath();setSide(r.side);main._k="";hillAt="";const s=guide();location.hash="#/";if(!s)toast("You have finished this one.")},
+  start(){setshut();location.hash="#/start"},
   goal(b){S.goal=+b.dataset.n;save();route()},
   settings,setshut,gotit(){tipHide();setTimeout(hint,350)},help(){helping=!helping;hq=-1;ask="";setTitle();drawPrefs();const s=$(".set .sheet");s.scrollTop=0;slide($("#pb"),helping?"26px":"-26px","0",{duration:220});$(".sethead button").focus({preventScroll:true})},hq(b){hq=hq===+b.dataset.k?-1:+b.dataset.k;drawPrefs();const a=$(".ha");if(a){slide(a,"0","-8px",{duration:200});a.scrollIntoView({block:"nearest"})}},sw(b){const k=b.dataset.k;S[k]=!S[k];if(k==="tips"){tipHide();if(S.tips)store.set("tipseen",[])}save();apply()},set(b){S[b.dataset.k]=b.dataset.v;save();apply();if(b.dataset.k==="engine"){toldVoice=0;speak("你好")}},fs(b){S.fs=FS[Math.max(0,Math.min(FS.length-1,fsAt()+ +b.dataset.n))];save();apply()},
   ask(b){ask=b.dataset.k;drawPrefs()},wipeno(){ask="";drawPrefs()},
-  reset(){known.clear();for(const o of[SRS,days,slips])for(const k in o)delete o[k];reviews=0;counted.clear();done.clear();store.set("done",[]);store.set("last","changi");save();setshut();if(location.hash&&location.hash!=="#/")location.hash="#/";else route();toast("Progress is back to level 1.")},
-  erase(){try{Object.keys(localStorage).filter(k=>k.startsWith(PRE)||k.startsWith("mt_")).forEach(k=>localStorage.removeItem(k))}catch(e){}store.set("seeded",1);location.hash="#/";location.reload()},shut(){away(over);over.innerHTML="";hush();if(cur){cur=null;location.hash=backTo}},
+  reset(){known.clear();for(const o of[SRS,days,slips])for(const k in o)delete o[k];reviews=0;counted.clear();done.clear();store.set("done",[]);read.clear();for(const k in SD)path[k]={at:SD[k].first};store.set("rday","");savePath();save();setshut();if(location.hash&&location.hash!=="#/")location.hash="#/";else route();toast("Progress is back to level 1.")},
+  erase(){try{Object.keys(localStorage).filter(k=>k.startsWith(PRE)||!window.PREVIEW&&k.startsWith("mt_")).forEach(k=>localStorage.removeItem(k))}catch(e){}store.set("seeded",1);store.set("copied",1);location.hash="#/";location.reload()},shut(){away(over);over.innerHTML="";hush();if(cur){cur=null;location.hash=backTo}},
   psay(b){speak(cur.zh,b)},pslow(b){speak(cur.zh,b,null,.5)},psaid(){location.hash="#/speak/"+cur.id},show(){show(cur)},unshow(){$("#show").remove()},fav(){favs.has(cur.id)?favs.delete(cur.id):favs.add(cur.id);save();sheet(cur,backTo)},
   pknow(){if(known.has(cur.id)){known.delete(cur.id);delete SRS[cur.id];save();sheet(cur,backTo)}else{const d=got(cur);toast(`Back for review in ${d} day${d>1?"s":""}.`);A.shut()}},
   qsay(b){speak(R.q[R.i].p.zh,b)},qslow(){speak(R.q[R.i].p.zh,$(".bigplay"),null,.5)},
@@ -441,8 +502,8 @@ const A={
   reply(b){reply(+b.dataset.i)},tnext:askT,tretry:choices,again(){talk(T.t.id)},
   nquiz:quizN,nback:drawN,npick(b){if($(".opt.right"))return;const ok=N.o[+b.dataset.i]===N.v;$$(".run .opt").forEach((x,i)=>{if(N.o[i]===N.v)x.classList.add("right");else if(x===b)x.classList.add("wrong")});auto(numZh(N.v));const f=$(".run footer");if(ok)pop($(".opt.right"));else shake($(".opt.wrong"));f.className=ok?"good":"bad";f.innerHTML=`<div><h3 style="margin-bottom:10px">${ok?"Right":"Count the blocks of four"}</h3>${numHTML(N.v,1)}<button class="btn main wide" data-a="nquiz">Next number</button></div>`;rise();$$(".blocks div",f).forEach((e,i)=>slide(e,"0","16px",{delay:120+i*110}))},
   try(b){P.q=b.dataset.q;$("#q").value=P.q;$("#hits").innerHTML=hits(P.q);fit()},
-  export(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({known:[...known],favs:[...favs],srs:SRS,days,slips,reviews,mine:store.get("mine",[]),cards:[...cards],done:[...done]}))));$("#code").value=t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied. Paste it on the other phone."),()=>{$("#code").select();toast("Press copy, then paste it on the other phone.")})},
-  import(){try{const o=JSON.parse(decodeURIComponent(escape(atob($("#code").value.trim()))));if(!Array.isArray(o.known))throw 0;["known","favs","srs","days","slips","reviews","mine","cards","done"].forEach(k=>{if(k in o)store.set(k,o[k])});location.reload()}catch(e){toast("That code is not complete. Copy it again from the other phone.")}}
+  export(){const t=btoa(unescape(encodeURIComponent(JSON.stringify({known:[...known],favs:[...favs],srs:SRS,days,slips,reviews,mine:store.get("mine",[]),cards:[...cards],done:[...done],path,read:[...read]}))));$("#code").value=t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied. Paste it on the other phone."),()=>{$("#code").select();toast("Press copy, then paste it on the other phone.")})},
+  import(){try{const o=JSON.parse(decodeURIComponent(escape(atob($("#code").value.trim()))));if(!Array.isArray(o.known))throw 0;["known","favs","srs","days","slips","reviews","mine","cards","done","path","read"].forEach(k=>{if(k in o)store.set(k,o[k])});location.reload()}catch(e){toast("That code is not complete. Copy it again from the other phone.")}}
 };
 document.addEventListener("click",e=>{const wd=e.target.closest(".sheet [data-w]");if(wd)return word(+wd.dataset.w);
   const b=e.target.closest("[data-a]"),row=e.target.closest(".ph");
@@ -456,10 +517,10 @@ document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="add"
 const tick="Tick it when you know it. It comes back later, before you forget it.",hear="Hear it";
 const TIPS=[
   ['[data-a=settings]',"Settings and help"],['a[href="#/search"]',"Search in English, Chinese, pinyin, or type a number"],
-  ['.week',"Each bar is one day. It fills as you reach your daily goal."],['.today .btn.main,#bar a[href="#/practise"]',"Brings back phrases that are due, then adds a few new ones"],
+  ['[data-a=side]',"Changes the lessons you see. Your progress and goal are shared."],['.week',"Each bar is one day. It fills as you reach your daily goal."],['#bar a[href="#/practise"]',"A mixed round: phrases that are due, then a few new ones"],['.today .btn.main',"Reviews what is due, then takes you to your next step"],['.here',"Your next step"],['[data-a=from]',"Moves your next step to this lesson. Nothing you know is lost."],
   ['a[href="#/prep"]',"Only the lines you need for something coming up"],['#bar a[href="#/saved"]',"Phrases you saved, and your own"],['#bar a[href="#/me"]',"Your level, daily goal and coming reviews"],
   ['.kn',"Phrases you know here, out of all of them"],['.pie',"The ring fills as you learn this topic"],
-  ['.trio a[href^="#/practise"]',"Hear, build and recall phrases from this place"],['.trio a[href^="#/listen"]',"Hands free, with a gap for you to repeat"],['.trio a[href^="#/speak"]',"See the tune of a phrase and your own voice over it"],
+  ['.trio a[href^="#/practise"]',"Hear, build and recall phrases from here"],['.trio a[href^="#/listen"]',"Hands free, with a gap for you to repeat"],['.trio a[href^="#/speak"]',"See the tune of a phrase and your own voice over it"],
   ['.bartop a[href^="#/practise"]',"Practise just this topic"],['[data-a=say],[data-a=sayraw],[data-a=psay],[data-a=qsay],[data-a=ksay]',hear],['[data-a=know],[data-a=pknow]',tick],
   ['[data-a=py]',"Show or hide the pinyin"],['[data-a=f][data-f=new]',"Only the phrases you have not ticked"],['[data-a=card],[data-a=fav]',"Keep it in Saved"],
   ['[data-a=pslow]',"Hear it slowly"],['[data-a=psaid]',"Say it yourself and compare the tune"],['[data-a=show]',"Fill the screen with it, for a driver or waiter to read"],
@@ -476,7 +537,7 @@ function tipShow(e,html,hint){tipHide();if(!e||!e.isConnected)return;hinting=hin
   bub.classList.toggle("up",up);bub.style.left=x+"px";bub.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+"px";bub.style.setProperty("--ax",Math.max(16,Math.min(w-16,cx-x))+"px");slide(bub,"0",up?"6px":"-6px",{duration:160})}
 const tipFor=e=>tipShow(e,(TIPS.find(t=>e.matches(t[0]))||[])[1]||"");
 const HINTS={
-  "":[["gear",'.gear,.gearbar',()=>matchMedia("(hover:hover)").matches?"Help is in here. To see what a button does, rest the mouse on it.":"Help is in here. To see what a button does, press and hold it."],["hill",'.stop',()=>"Each hill is a place. Tap one to see its phrases."]],
+  "":[["next",'.here',()=>"Your next step is marked. The yellow button takes you there. You can still open any hill you like."],["side",'.swt',()=>"Everyday or Business. Tap to change the lessons. Your goal and progress are shared."],["gear",'.gear,.gearbar',()=>matchMedia("(hover:hover)").matches?"Help is in here. To see what a button does, rest the mouse on it.":"Help is in here. To see what a button does, press and hold it."]],
   m:[["trio",'.trio',()=>"Practise quizzes you. Listen is hands free. Speak shows the tune of your voice."]],
   t:[["phrase",'.ph .g',()=>"Tap a phrase to open it: word meanings, slow sound, or fill the screen to show someone."]],
   speak:[["tune",'.tone',()=>"This is how your voice should rise and fall. Tap the microphone to see yours over it."]],
@@ -493,6 +554,7 @@ document.addEventListener("focusin",e=>{if(!S.tips||hinting||!e.target.matches("
 document.addEventListener("focusout",()=>{if(!hinting&&!held)tipHide()});
 addEventListener("scroll",()=>{if(!bub.hidden&&!hinting)tipHide();else if(!bub.hidden){hinting="";tipHide()}},true);
 window.__mt={numZh,numVal,words,ALL,DICT,W,pitch,tones,isHan,M};
+if(!store.get("path",null)){savePath();if(!known.size&&(location.hash||"#/")==="#/")history.replaceState(null,"","#/start")}
 apply();route();
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||""))fit()},120)});
 // Works with no internet: sw.js keeps a copy of the app. Only on the website, where make_upload.sh has set the build number.

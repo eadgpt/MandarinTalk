@@ -259,7 +259,7 @@ text.split("\n").forEach(raw => {
 // How the conversations are grouped on their own page.
 MTX.talkGroups = [
   ["Hosting guests", ["arrival", "jewel", "chairman", "hometown", "toast"]],
-  ["Business", ["cards", "newroute", "price", "moving"]],
+  ["At work", ["cards", "newroute", "price", "moving"]],
   ["Airport and on board", ["heavybag", "missed", "unwell"]],
   ["On a trip", ["taxi", "train", "hotelroom", "lunch", "pharmacy"]]
 ];
